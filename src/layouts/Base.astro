@@ -8,6 +8,7 @@ import '@fontsource/jetbrains-mono/600.css';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import Search from '../components/Search.astro';
 import { profile } from '../data/profile';
 
 interface Props {
@@ -76,6 +77,7 @@ const person = {
       <slot />
     </main>
     <Footer />
+    <Search />
     <script>
       import { initReveal } from '../scripts/reveal';
       initReveal();

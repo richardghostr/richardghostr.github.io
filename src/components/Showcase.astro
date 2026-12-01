@@ -1,0 +1,91 @@
+---
+import type { Project } from '../lib/projects';
+import ProjectVisual from './ProjectVisual.astro';
+
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+const order = ['accidents-route-france', 'scoring-risque-credit', 'parkinson-score-prediction', 'reconstruction-generative-donnees', 'prevision-ventes', 'kubebudget'];
+const featured = order.map((s) => projects.find((p) => p.slug === s)!).filter(Boolean);
+const areas = ['a', 'b', 'c', 'd', 'e', 'f'];
+---
+<ul class="bento">
+  {featured.map((p, i) => (
+    <li class="tile" style={`grid-area:${areas[i]}; --c:${p.cat.color}`} data-tilt>
+      <a href={`/projets/${p.slug}/`} class="tile__link">
+        <div class="tile__visual">
+          <ProjectVisual slug={p.slug} color={p.cat.color} label={`Aperçu visuel : ${p.brief.name}`} />
+        </div>
+        <div class="tile__body">
+          <span class="tile__cat mono"><span class="dot"></span>{p.cat.short}{p.team ? ' · équipe' : ''}</span>
+          <h3>{p.brief.name}</h3>
+          {i === 0 && <p class="tile__pitch">{p.brief.pitch}.</p>}
+        </div>
+        {p.metric && <span class="tile__metric"><b>{p.metric.value}</b> {p.metric.label}</span>}
+        <span class="tile__go" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 12 12 4M6 4h6v6" /></svg>
+        </span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .bento {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      'a a b c'
+      'a a d d'
+      'e e f f';
+  }
+  .tile {
+    position: relative; border-radius: 18px; background: var(--bench); border: 1px solid var(--rule);
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform .35s var(--ease), border-color .25s;
+    will-change: transform;
+  }
+  /* Halo qui suit le curseur */
+  .tile::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c) 22%, transparent), transparent 60%);
+  }
+  .tile:hover { border-color: color-mix(in srgb, var(--c) 70%, var(--rule)); }
+  .tile:hover::before { opacity: 1; }
+  .tile__link { position: relative; display: flex; flex-direction: column; height: 100%; padding: 14px; color: var(--text); text-decoration: none; border-radius: inherit; }
+  .tile__link:focus-visible { outline: 2px solid var(--predict); outline-offset: 3px; }
+  .tile__visual { border-radius: 12px; overflow: hidden; border: 1px solid var(--rule-soft); }
+  .tile__body { padding: 14px 4px 4px; }
+  .tile__cat { display: inline-flex; align-items: center; gap: 7px; font-size: .74rem; color: var(--muted); }
+  .tile__cat .dot { --c: inherit; background: var(--c); }
+  .tile h3 { font-size: 1.15rem; margin-top: 6px; line-height: 1.15; }
+  .tile__pitch { margin: 8px 0 0; font-size: 1rem; max-width: 46ch; }
+  .tile__metric { margin: auto 4px 2px; padding-top: 12px; font-size: .84rem; color: var(--muted); }
+  .tile__metric b { font: 800 1.05rem var(--head); color: var(--white); margin-right: 4px; }
+  .tile__go { position: absolute; top: 22px; right: 22px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); border: 1px solid var(--rule); opacity: 0; transform: translate(-4px, 4px); transition: opacity .25s, transform .25s var(--ease); }
+  .tile__go path { fill: none; stroke: var(--white); stroke-width: 1.8; stroke-linecap: round; }
+  .tile:hover .tile__go, .tile__link:focus-visible .tile__go { opacity: 1; transform: none; }
+
+  .tile:first-child h3 { font-size: 1.7rem; }
+  .tile:first-child .tile__metric b { font-size: 1.8rem; display: block; }
+  /* Les tuiles larges posent le visuel à gauche, le texte à droite */
+  .tile:nth-child(4) .tile__link, .tile:nth-child(5) .tile__link, .tile:nth-child(6) .tile__link {
+    display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto 1fr; column-gap: 16px;
+  }
+  .tile:nth-child(n + 4) .tile__visual { grid-row: span 2; align-self: center; }
+  .tile:nth-child(n + 4) .tile__metric { grid-column: 2; }
+
+  @media (max-width: 980px) {
+    .bento { grid-template-columns: 1fr 1fr; grid-template-areas: 'a a' 'b c' 'd d' 'e e' 'f f'; }
+  }
+  @media (max-width: 620px) {
+    .bento { grid-template-columns: 1fr; grid-template-areas: 'a' 'b' 'c' 'd' 'e' 'f'; }
+    .tile:nth-child(n + 4) .tile__link { display: flex; }
+    .tile__go { opacity: 1; transform: none; }
+  }
+</style>
+
+<script>
+  import { initTilt } from '../scripts/tilt';
+  initTilt('.tile[data-tilt]');
+</script>

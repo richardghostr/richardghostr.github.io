@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ProjectGlyph from '../../components/ProjectGlyph.astro';
+import ProjectVisual from '../../components/ProjectVisual.astro';
 import TicTacToe from '../../components/TicTacToe.astro';
 import { getProjects, type Project } from '../../lib/projects';
 import { polishHtml } from '../../lib/brief';
@@ -25,6 +26,18 @@ const shortTitles: Record<number, string> = {
   5: 'Choix techniques', 6: 'Résultats', 7: 'Compétences', 8: 'Perspectives',
 };
 const sections = b.sections.map((s) => ({ ...s, id: `s${s.num}`, short: shortTitles[s.num] ?? s.title, html: polishHtml(s.html) }));
+/** Première phrase d'une section, sans Markdown : pour le résumé « en 10 secondes ». */
+const firstSentence = (num: number) => {
+  const md = b.sections.find((x) => x.num === num)?.markdown ?? '';
+  const plain = md.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*`_#]/g, '').replace(/\s+/g, ' ').trim();
+  const m = plain.match(/^(.{20,260}?[.!?])(\s|$)/);
+  return m ? m[1] : plain.slice(0, 220);
+};
+const brief10 = [
+  { k: 'Objectif', v: firstSentence(2) },
+  { k: 'Approche', v: (b.summary[0] ?? '').replace(/<[^>]+>/g, '') },
+  { k: p.metric ? p.metric.value : 'Résultat', v: p.metric ? p.metric.label : firstSentence(6) },
+];
 const description = `${b.pitch}. ${b.summary.join(' ').replace(/<[^>]+>/g, '')}`.slice(0, 300);
 
 const jsonLd = {
@@ -65,8 +78,8 @@ const jsonLd = {
           </div>
         </div>
         <div class="phead__aside">
-          <ProjectGlyph slug={p.slug} color={p.cat.color} techCount={p.techKeys.length} size={180} class="phead__glyph" />
-          {p.metric && (
+          <div class="phead__visual"><ProjectVisual slug={p.slug} color={p.cat.color} label={`Aperçu visuel : ${b.name}`} /></div>
+          {p.metric && !p.realVisual && (
             <div class="phead__metric">
               <b>{p.metric.value}</b>
               <span>{p.metric.label}</span>
@@ -82,28 +95,43 @@ const jsonLd = {
         <ol>
           {sections.map((s) => <li><a href={`#${s.id}`} data-toc={s.id}>{s.short}</a></li>)}
         </ol>
-        <div class="toc__stack">
-          <p class="toc__title mono">technologies</p>
-          <ul class="tags">{b.technologies.map((t) => <li>{t}</li>)}</ul>
-        </div>
       </aside>
 
       <div class="prose">
-        <p class="prose__summary">{b.summary.map((s) => <Fragment set:html={s + ' '} />)}</p>
+        <section class="tenSec" aria-labelledby="ten-t">
+          <h2 id="ten-t" class="mono layer">en 10 secondes</h2>
+          <ol class="tenSec__grid">
+            {brief10.map((x, i) => (
+              <li><span class="tenSec__k">{x.k}</span><p>{x.v}</p></li>
+            ))}
+          </ol>
+          <ul class="tags tenSec__tags">{b.technologies.map((t) => <li>{t}</li>)}</ul>
+        </section>
 
-        {sections.map((s) => (
-          <section id={s.id} class:list={['psec', { 'psec--results': s.num === 6 }]} aria-labelledby={`${s.id}-t`}>
-            <h2 id={`${s.id}-t`}><span class="psec__num mono">{String(s.num).padStart(2, '0')}</span>{s.title}</h2>
-            <div set:html={s.html} />
-            {s.num === 3 && p.demo === 'tictactoe' && <TicTacToe />}
-            {s.num === 3 && p.figures?.map((f) => (
+        {p.demo === 'tictactoe' && <TicTacToe />}
+        {p.figures && (
+          <section class="gallery" aria-label="Figures du projet">
+            {p.figures.map((f) => (
               <figure class:list={['fig', { 'fig--light': f.light }]}>
                 <img src={f.src} alt={f.alt} loading="lazy" decoding="async" />
                 <figcaption>{f.caption}</figcaption>
               </figure>
             ))}
           </section>
-        ))}
+        )}
+
+        <div class="dossier">
+          <div class="dossier__bar">
+            <h2 class="mono layer">dossier technique</h2>
+            <button type="button" class="chip" data-expand>Tout déplier</button>
+          </div>
+          {sections.map((s) => (
+            <details id={s.id} class:list={['psec', { 'psec--results': s.num === 6 }]} open={s.num === 6}>
+              <summary><span class="psec__num mono">{String(s.num).padStart(2, '0')}</span><span class="psec__t">{s.title}</span><span class="psec__chev" aria-hidden="true"></span></summary>
+              <div class="psec__body" set:html={s.html} />
+            </details>
+          ))}
+        </div>
 
         <section class="psec psec--value" aria-label="En résumé">
           <p class="mono layer">en résumé</p>
@@ -139,7 +167,7 @@ const jsonLd = {
 
 <style>
   .phead { padding: 48px 0 40px; border-bottom: 1px solid var(--rule-soft); background: radial-gradient(800px 380px at 85% 20%, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%); }
-  .phead__grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: center; }
+  .phead__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: 48px; align-items: center; }
   .crumbs { display: flex; gap: 10px; font-size: .9rem; margin-bottom: 22px; color: var(--muted); }
   .crumbs a { color: var(--text); }
   h1 { font-size: var(--step-4); font-weight: 800; max-width: 18ch; }
@@ -151,7 +179,8 @@ const jsonLd = {
   .phead__actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .btn--ghost { background: transparent; border-style: dashed; color: var(--muted); cursor: default; }
   .btn--ghost:hover { transform: none; border-color: var(--rule); color: var(--muted); }
-  .phead__aside { display: grid; justify-items: center; gap: 18px; }
+  .phead__aside { display: grid; gap: 14px; }
+  .phead__visual { border-radius: 16px; overflow: hidden; border: 1px solid var(--rule); box-shadow: 0 30px 60px -30px rgba(0,0,0,.8); }
   .phead__metric { text-align: center; padding: 14px 18px; border-radius: 12px; background: var(--bench); border: 1px solid var(--rule); width: 100%; }
   .phead__metric b { display: block; font: 800 2.2rem var(--head); color: var(--white); }
   .phead__metric span { font-size: .9rem; }
@@ -165,7 +194,25 @@ const jsonLd = {
   .toc a.is-on { color: var(--white); border-left-color: var(--c); }
 
   .prose { max-width: 72ch; }
-  .prose__summary { font-size: 1.15rem; color: var(--white); line-height: 1.55; margin-bottom: 40px; }
+  .tenSec { margin-bottom: 40px; }
+  .tenSec__grid { list-style: none; margin: 10px 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tenSec__grid li { padding: 16px; border-radius: 12px; background: var(--bench); border: 1px solid var(--rule); border-top: 3px solid var(--c); }
+  .tenSec__k { display: block; font: 800 1.05rem var(--head); color: var(--white); margin-bottom: 6px; }
+  .tenSec__grid li:last-child .tenSec__k { font-size: 1.6rem; line-height: 1.1; }
+  .tenSec__grid p { margin: 0; font-size: .95rem; line-height: 1.5; }
+  .gallery { display: grid; gap: 18px; margin-bottom: 40px; }
+  .dossier__bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .dossier__bar .layer { margin: 0; }
+  details.psec { border-top: 1px solid var(--rule); margin: 0; padding: 0; }
+  details.psec:last-of-type { border-bottom: 1px solid var(--rule); }
+  details.psec summary { list-style: none; display: flex; align-items: baseline; gap: 14px; padding: 18px 4px; cursor: pointer; font: 700 1.25rem var(--head); color: var(--white); }
+  details.psec summary::-webkit-details-marker { display: none; }
+  details.psec summary:hover .psec__t { color: var(--c); }
+  .psec__chev { margin-left: auto; width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .25s var(--ease); align-self: center; }
+  details[open] .psec__chev { transform: rotate(-135deg); }
+  .psec__body { padding: 0 4px 22px; animation: open .3s var(--ease); }
+  @keyframes open { from { opacity: 0; transform: translateY(-4px); } }
+  details.psec--results[open] { background: var(--bench); border-radius: 12px; border: 1px solid var(--rule); border-left: 3px solid var(--c); padding: 0 16px; margin: 6px 0; }
   .psec { padding-top: 8px; margin-bottom: 44px; }
   .psec h2 { font-size: 1.5rem; margin-bottom: 16px; display: flex; align-items: baseline; gap: 14px; }
   .psec__num { font-size: .8rem; color: var(--c); font-weight: 400; }
@@ -178,8 +225,7 @@ const jsonLd = {
   .psec :global(h3) { font-size: 1.15rem; margin: 22px 0 10px; }
   .psec :global(.private-link) { color: var(--white); }
   .psec :global(.private-tag) { font: .72rem var(--mono); color: var(--muted); border: 1px solid var(--rule); border-radius: 5px; padding: 0 5px; }
-  .psec--results { padding: 24px 26px; border-radius: 14px; background: var(--bench); border: 1px solid var(--rule); border-left: 3px solid var(--c); }
-  .psec--value { padding-top: 24px; border-top: 1px solid var(--rule); }
+  .psec--value { padding-top: 32px; }
   .fig { margin: 24px 0; }
   .fig img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--rule); }
   .fig--light img { background: #fbfbfa; padding: 10px; }
@@ -200,8 +246,8 @@ const jsonLd = {
 
   @media (max-width: 960px) {
     .phead__grid { grid-template-columns: 1fr; }
-    .phead__aside { grid-template-columns: auto 1fr; justify-items: start; align-items: center; }
-    .phead__aside :global(.phead__glyph) { width: 96px; height: 96px; }
+    .phead__aside { grid-template-columns: 1fr; }
+    .tenSec__grid { grid-template-columns: 1fr; }
     .phead__metric { text-align: left; }
     .pbody { grid-template-columns: 1fr; gap: 24px; }
     .toc { position: static; }
@@ -215,6 +261,17 @@ const jsonLd = {
 </style>
 
 <script>
+  // Le sommaire ouvre la section dépliable visée ; « Tout déplier » ouvre tout.
+  const openTarget = (id: string) => { const d = document.getElementById(id); if (d instanceof HTMLDetailsElement) d.open = true; };
+  document.querySelectorAll<HTMLAnchorElement>('[data-toc]').forEach((a) => a.addEventListener('click', () => openTarget(a.dataset.toc!)));
+  if (location.hash) openTarget(location.hash.slice(1));
+  const expand = document.querySelector<HTMLButtonElement>('[data-expand]');
+  expand?.addEventListener('click', () => {
+    const all = [...document.querySelectorAll<HTMLDetailsElement>('details.psec')];
+    const openAll = all.some((d) => !d.open);
+    all.forEach((d) => (d.open = openAll));
+    expand.textContent = openAll ? 'Tout replier' : 'Tout déplier';
+  });
   const links = document.querySelectorAll<HTMLAnchorElement>('[data-toc]');
   if (links.length && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(

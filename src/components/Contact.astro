@@ -1,14 +1,11 @@
 ---
-import { profile, certifications, languages } from '../data/profile';
+import { profile, languages } from '../data/profile';
 ---
 <div class="contact">
   <div class="contact__main" data-reveal>
     <p class="layer">output layer</p>
     <h2 id="contact-title">Dernière couche : votre décision.</h2>
-    <p class="contact__lead">
-      Je cherche un stage en data science, machine learning ou data engineering de 4 mois minimum, à partir
-      d’avril 2027, en Île-de-France ou ailleurs. Le plus simple pour en parler : un e-mail.
-    </p>
+    <p class="contact__lead">Stage data science, ML ou data engineering · 4 mois minimum · dès avril 2027.</p>
     <div class="contact__mail">
       <a class="contact__address" href={`mailto:${profile.email}`}>{profile.email}</a>
       <button class="chip" type="button" data-copy={profile.email}>Copier l’adresse</button>
@@ -23,12 +20,6 @@ import { profile, certifications, languages } from '../data/profile';
   </div>
 
   <div class="contact__side" data-reveal>
-    <h3>Certifications</h3>
-    <ul class="certs">
-      {certifications.map((c) => (
-        <li><span class="certs__issuer mono">{c.issuer}</span><span>{c.title}</span>{c.date && <span class="certs__date">{c.date}</span>}</li>
-      ))}
-    </ul>
     <h3>Langues</h3>
     <ul class="langs">
       {languages.map((l) => <li><b>{l.name}</b> {l.level}</li>)}
@@ -46,7 +37,6 @@ import { profile, certifications, languages } from '../data/profile';
   .contact__links { display: flex; flex-wrap: wrap; gap: 12px; }
   .contact__side { padding: 24px; border-radius: 16px; background: var(--bench); border: 1px solid var(--rule); }
   .contact__side h3 { font-size: 1.1rem; margin-bottom: 10px; }
-  .contact__side h3:not(:first-child) { margin-top: 24px; }
   .certs, .langs { list-style: none; margin: 0; padding: 0; }
   .certs li { display: grid; grid-template-columns: 84px 1fr; column-gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule-soft); font-size: .95rem; }
   .certs__issuer { font-size: .78rem; color: var(--predict); padding-top: 3px; }

@@ -1,0 +1,115 @@
+---
+import { getProjects } from '../lib/projects';
+const projects = await getProjects();
+const index = projects.map((p) => ({
+  slug: p.slug,
+  name: p.brief.name,
+  pitch: p.brief.pitch,
+  cat: p.cat.label,
+  color: p.cat.color,
+  tech: p.brief.technologies,
+  metric: p.metric ? `${p.metric.value} · ${p.metric.label}` : '',
+}));
+---
+<dialog class="search" id="search" aria-labelledby="search-title">
+  <form method="dialog" class="search__box" role="search">
+    <h2 id="search-title" class="sr-only">Rechercher un projet</h2>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+    <input type="search" id="search-input" placeholder="Projet, technologie ou domaine… ex. PyTorch, SQL, IA" autocomplete="off" spellcheck="false"
+      role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" />
+    <kbd>Échap</kbd>
+  </form>
+  <ul class="search__results" id="search-results" role="listbox" aria-label="Résultats"></ul>
+  <p class="search__foot mono"><span>↑↓ naviguer</span><span>↵ ouvrir</span><span id="search-count"></span></p>
+  <script type="application/json" id="search-data" set:html={JSON.stringify(index)} />
+</dialog>
+
+<style>
+  .search { width: min(680px, calc(100vw - 32px)); max-height: min(620px, calc(100vh - 80px)); margin: 10vh auto auto; padding: 0; border: 1px solid var(--rule); border-radius: 16px; background: var(--bench); color: var(--text); box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); }
+  .search[open] { display: flex; flex-direction: column; animation: pop .22s var(--ease); }
+  @keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+  .search::backdrop { background: rgba(5, 10, 16, .66); backdrop-filter: blur(3px); }
+  .search__box { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+  .search__box svg { flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+  .search__box input { flex: 1; min-width: 0; background: none; border: 0; color: var(--white); font: 400 1.1rem var(--body); outline: none; }
+  .search__box input::placeholder { color: var(--muted); }
+  kbd { font: .72rem var(--mono); color: var(--muted); border: 1px solid var(--rule); border-radius: 5px; padding: 2px 6px; }
+  .search__results { list-style: none; margin: 0; padding: 8px; overflow-y: auto; flex: 1; }
+  :global(.search__item) { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--text); }
+  :global(.search__item .dot) { margin-top: 7px; }
+  :global(.search__item b) { color: var(--white); font: 700 1rem var(--head); }
+  :global(.search__item small) { grid-column: 2; font-size: .86rem; color: var(--muted); }
+  :global(.search__item[aria-selected='true']), :global(.search__item:hover) { background: var(--bench-2); color: var(--white); }
+  :global(.search__item mark) { background: none; color: var(--predict); }
+  :global(.search__empty) { padding: 18px; color: var(--muted); }
+  .search__foot { display: flex; gap: 18px; margin: 0; padding: 10px 18px; border-top: 1px solid var(--rule); font-size: .74rem; color: var(--muted); }
+  .search__foot span:last-child { margin-left: auto; }
+</style>
+
+<script>
+  interface Item { slug: string; name: string; pitch: string; cat: string; color: string; tech: string[]; metric: string }
+  const dlg = document.getElementById('search') as HTMLDialogElement | null;
+  if (dlg) {
+    const data: Item[] = JSON.parse(document.getElementById('search-data')!.textContent || '[]');
+    const input = document.getElementById('search-input') as HTMLInputElement;
+    const list = document.getElementById('search-results')!;
+    const count = document.getElementById('search-count')!;
+    let sel = 0;
+    let shown: Item[] = [];
+    const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+    function render(): void {
+      const q = norm(input.value.trim());
+      const terms = q.split(/\s+/).filter(Boolean);
+      shown = data
+        .map((d) => {
+          const hay = norm([d.name, d.pitch, d.cat, ...d.tech].join(' '));
+          const ok = terms.every((t) => hay.includes(t));
+          const score = terms.reduce((s, t) => s + (norm(d.name).includes(t) ? 3 : 0) + (d.tech.some((x) => norm(x) === t) ? 2 : 0), 0);
+          return { d, ok, score };
+        })
+        .filter((x) => x.ok)
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.d);
+      sel = 0;
+      count.textContent = `${shown.length} projet${shown.length > 1 ? 's' : ''}`;
+      list.innerHTML = shown.length
+        ? shown.map((d, i) => {
+            const techs = d.tech.filter((t) => terms.some((q2) => norm(t).includes(q2)));
+            const extra = techs.length ? ` · <mark>${esc(techs.join(', '))}</mark>` : '';
+            return `<li role="none"><a class="search__item" role="option" id="sr-${i}" aria-selected="${i === 0}" href="/projets/${d.slug}/">
+              <span class="dot" style="--c:${d.color}"></span><b>${esc(d.name)}</b><small>${esc(d.cat)}${extra}</small></a></li>`;
+          }).join('')
+        : `<li class="search__empty">Aucun projet ne correspond. Essayez une technologie : Python, React, PyTorch…</li>`;
+      input.setAttribute('aria-activedescendant', shown.length ? 'sr-0' : '');
+    }
+    function move(d: number): void {
+      if (!shown.length) return;
+      sel = (sel + d + shown.length) % shown.length;
+      list.querySelectorAll('.search__item').forEach((a, i) => a.setAttribute('aria-selected', String(i === sel)));
+      list.querySelector(`#sr-${sel}`)?.scrollIntoView({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', `sr-${sel}`);
+    }
+    function open(): void {
+      if (dlg!.open) return;
+      dlg!.showModal();
+      input.value = '';
+      render();
+      input.focus();
+    }
+    input.addEventListener('input', render);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      if (e.key === 'Enter') { e.preventDefault(); const d = shown[sel]; if (d) location.href = `/projets/${d.slug}/`; }
+    });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    document.addEventListener('keydown', (e) => {
+      const t = e.target as HTMLElement;
+      const typing = t.closest('input, textarea, select, [contenteditable]');
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) { e.preventDefault(); open(); }
+    });
+    document.querySelectorAll('[data-open-search]').forEach((b) => b.addEventListener('click', open));
+  }
+</script>

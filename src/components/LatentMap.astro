@@ -1,6 +1,7 @@
 ---
 import type { Project } from '../lib/projects';
 import { categories } from '../data/projects';
+import ProjectVisual from './ProjectVisual.astro';
 
 interface Props { projects: Project[] }
 const { projects } = Astro.props;
@@ -112,6 +113,9 @@ const data = projects.map((p) => ({
       <div class="sheet__body" data-body hidden></div>
     </div>
   </div>
+  {projects.map((p) => (
+    <template data-visual={p.slug}><ProjectVisual slug={p.slug} color={p.cat.color} label={`Aperçu visuel : ${p.brief.name}`} /></template>
+  ))}
   <script type="application/json" data-points set:html={JSON.stringify(data)} />
 </div>
 
@@ -151,6 +155,7 @@ const data = projects.map((p) => ({
   .sheet { padding: 24px; display: flex; flex-direction: column; min-height: 100%; background: var(--bench); }
   .sheet h3 { font-size: 1.35rem; margin-bottom: 10px; }
   .sheet__hint { font-size: .88rem; color: var(--muted); }
+  :global(.sheet__visual) { border-radius: 12px; overflow: hidden; border: 1px solid var(--rule); margin-bottom: 14px; }
   :global(.sheet__cat) { display: inline-flex; align-items: center; gap: 8px; font: 400 .8rem var(--mono); color: var(--muted); margin-bottom: 10px; }
   :global(.sheet__metric) { margin: 14px 0; padding: 12px 14px; border-radius: 10px; background: var(--ink); border: 1px solid var(--rule); }
   :global(.sheet__metric b) { display: block; font: 800 1.9rem var(--head); color: var(--white); line-height: 1.1; }

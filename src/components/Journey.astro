@@ -1,59 +1,140 @@
 ---
-import { experiences, education } from '../data/profile';
----
-<div class="journey">
-  <ol class="timeline" data-reveal>
-    {experiences.map((e) => (
-      <li class="tl">
-        <div class="tl__when">
-          <time datetime={e.start}>{e.period}</time>
-          <span>{e.org}, {e.place}</span>
-        </div>
-        <div class="tl__what">
-          <h3>{e.role}</h3>
-          <p class="tl__learned mono">appris : {e.learned.toLowerCase()}</p>
-          <ul>{e.points.map((pt) => <li>{pt}</li>)}</ul>
-        </div>
-      </li>
-    ))}
-  </ol>
+/**
+ * Parcours présenté comme une courbe d'apprentissage : la « perte » baisse à chaque étape,
+ * et le prochain point, en pointillé, est le stage de 2027.
+ */
+import { experiences, education, profile, certifications } from '../data/profile';
 
-  <div class="edu" data-reveal>
-    <h3 class="edu__title">Formation</h3>
-    {education.map((ed) => (
-      <article class="edu__item">
-        <p class="edu__period mono">{ed.period}</p>
-        <h4>{ed.school}</h4>
-        <p class="edu__place">{ed.place}</p>
-        <p>{ed.detail}</p>
+interface Point { id: string; date: string; x: number; kind: 'job' | 'school' | 'cert' | 'next'; label: string; title: string; org: string; learned?: string; points: string[] }
+
+const pts: Point[] = [
+  { id: 'teeka', date: '2023', x: 0.06, kind: 'job', label: 'TEEKA', title: experiences[1].role, org: `${experiences[1].org} · ${experiences[1].period}`, learned: experiences[1].learned, points: experiences[1].points },
+  { id: 'prepa', date: '2023–25', x: 0.27, kind: 'school', label: 'Prépa', title: 'Classes préparatoires intégrées', org: `${education[1].school} · ${education[1].place}`, points: ['Deux années de classes préparatoires intégrées, avant l’entrée en cycle ingénieur.'] },
+  { id: 'divine', date: '2025', x: 0.48, kind: 'job', label: 'Divine-Art', title: experiences[0].role, org: `${experiences[0].org} · ${experiences[0].period}`, learned: experiences[0].learned, points: experiences[0].points },
+  { id: 'esilv', date: '2025–', x: 0.62, kind: 'school', label: 'ESILV', title: 'Cycle ingénieur, majeure Data & IA', org: `${education[0].school} · ${education[0].place}`, points: ['4e année (M1), parcours IA générative, cursus entièrement en anglais.', 'Machine learning, deep learning, NLP, MLOps, probabilités avancées.', 'Projets d’équipe : accidents de la route (chef d’équipe), scoring crédit (module AutoML).'] },
+  { id: 'certs', date: '2026', x: 0.78, kind: 'cert', label: `${certifications.length} certifs`, title: `${certifications.length} certifications`, org: 'IBM · Udemy · Educative · DataCamp · Microsoft', points: ['IBM AI Fundamentals et Data Fundamentals (2026).', 'Python pour la data science et le machine learning, ML avec scikit-learn.', 'Liens de vérification dans la section badges.'] },
+  { id: 'next', date: 'Avr. 2027', x: 0.95, kind: 'next', label: 'Votre équipe ?', title: 'Prochaine étape : un stage chez vous', org: profile.availability, points: ['Data science, machine learning ou data engineering.', 'Île-de-France ou ailleurs.'] },
+];
+
+const W = 1000;
+const H = 300;
+const X0 = 40;
+const X1 = 960;
+const loss = (t: number) => 50 + 190 * Math.exp(-3.1 * t) + 10 * Math.sin(t * 18) * Math.exp(-2.5 * t);
+const toX = (t: number) => X0 + t * (X1 - X0);
+const toY = (t: number) => H - loss(t);
+const N = 120;
+const curve = Array.from({ length: N + 1 }, (_, i) => i / N);
+const past = curve.filter((t) => t <= 0.8).map((t, i) => `${i ? 'L' : 'M'}${toX(t).toFixed(1)},${toY(t).toFixed(1)}`).join('');
+const future = curve.filter((t) => t >= 0.8).map((t, i) => `${i ? 'L' : 'M'}${toX(t).toFixed(1)},${toY(t).toFixed(1)}`).join('');
+const area = `${past}L${toX(0.8).toFixed(1)},${H}L${toX(0).toFixed(1)},${H}Z`;
+const defaultId = 'divine';
+---
+<div class="curve" data-curve>
+  <div class="curve__chart">
+    <svg viewBox={`0 0 ${W} ${H + 30}`} class="curve__svg" role="group" aria-label="Parcours sous forme de courbe d’apprentissage">
+      <defs>
+        <linearGradient id="lossfill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#5ec8f2" stop-opacity=".22" />
+          <stop offset="1" stop-color="#5ec8f2" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <text x={X0} y="26" class="curve__axis">loss</text>
+      <path d={area} fill="url(#lossfill)" />
+      <path d={past} class="curve__line" />
+      <path d={future} class="curve__future" />
+      {pts.map((p) => (
+        <g class:list={['cp', `cp--${p.kind}`]} data-id={p.id} tabindex="0" role="button" aria-label={`${p.label}, ${p.date}`} aria-pressed={p.id === defaultId ? 'true' : 'false'}>
+          <line x1={toX(p.x)} x2={toX(p.x)} y1={toY(p.x)} y2={H} class="cp__stem" />
+          <circle cx={toX(p.x)} cy={toY(p.x)} r="16" class="cp__halo" />
+          <circle cx={toX(p.x)} cy={toY(p.x)} r="7" class="cp__dot" />
+          <text x={toX(p.x)} y={toY(p.x) - 22} text-anchor="middle" class="cp__label">{p.label}</text>
+          <text x={toX(p.x)} y={H + 24} text-anchor="middle" class="cp__date">{p.date}</text>
+        </g>
+      ))}
+    </svg>
+  </div>
+
+  <div class="curve__chips" role="group" aria-label="Étapes du parcours">
+    {pts.map((p) => <button type="button" class="chip" data-chip={p.id} aria-pressed={p.id === defaultId ? 'true' : 'false'}>{p.label} <span class="mono">{p.date}</span></button>)}
+  </div>
+
+  <div class="curve__detail" aria-live="polite">
+    {pts.map((p) => (
+      <article class:list={['ckpt', `ckpt--${p.kind}`]} data-detail={p.id} hidden={p.id !== defaultId}>
+        <p class="ckpt__org mono">{p.org}</p>
+        <h3>{p.title}</h3>
+        {p.learned && <p class="ckpt__learned">« {p.learned} »</p>}
+        <ul>{p.points.map((x) => <li>{x}</li>)}</ul>
+        {p.kind === 'next' && <a class="btn btn--primary" href="#contact">Me contacter</a>}
       </article>
     ))}
   </div>
 </div>
 
 <style>
-  .journey { display: grid; grid-template-columns: 1.55fr 1fr; gap: 56px; align-items: start; }
-  .timeline { list-style: none; margin: 0; padding: 0 0 0 28px; border-left: 1px solid var(--rule); }
-  .tl { position: relative; padding-bottom: 40px; display: grid; grid-template-columns: 190px 1fr; gap: 24px; }
-  .tl:last-child { padding-bottom: 0; }
-  .tl::before { content: ''; position: absolute; left: -35px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); border: 2px solid var(--signal); }
-  .tl__when time { display: block; color: var(--white); font-weight: 600; }
-  .tl__when span { font-size: .92rem; }
-  .tl h3 { font-size: 1.25rem; margin-bottom: 4px; }
-  .tl__learned { font-size: .82rem; color: var(--predict); margin-bottom: 10px; }
-  .tl ul { margin: 0; padding-left: 1.1em; }
-  .tl li { margin-bottom: 6px; }
-  .tl li::marker { color: var(--signal); }
-  .edu { padding: 22px; border-radius: 14px; background: var(--bench); border: 1px solid var(--rule); }
-  .edu__title { font-size: 1.15rem; margin-bottom: 4px; }
-  .edu__item { padding: 16px 0; border-bottom: 1px dashed var(--rule); }
-  .edu__item:last-child { border-bottom: 0; padding-bottom: 0; }
-  .edu__period { font-size: .8rem; color: var(--predict); margin: 0 0 4px; }
-  .edu h4 { font-size: 1.05rem; }
-  .edu__place { font-size: .9rem; color: var(--muted); margin-bottom: 6px; }
-  .edu__item p:last-child { margin: 0; font-size: .96rem; }
-  @media (max-width: 960px) {
-    .journey { grid-template-columns: 1fr; }
-    .tl { grid-template-columns: 1fr; gap: 6px; }
+  .curve { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 28px; align-items: center; }
+  .curve__chart { border-radius: 18px; background: var(--ink); border: 1px solid var(--rule); padding: 14px 10px 4px; }
+  .curve__svg { width: 100%; height: auto; overflow: visible; }
+  .curve__axis { fill: var(--muted); font: 400 13px var(--mono); }
+  .curve__line { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; }
+  .curve__future { fill: none; stroke: var(--predict); stroke-width: 3; stroke-dasharray: 8 8; }
+  .cp { cursor: pointer; outline: none; }
+  .cp__stem { stroke: var(--rule); stroke-dasharray: 2 5; }
+  .cp__halo { fill: var(--signal); opacity: 0; transition: opacity .25s; }
+  .cp__dot { fill: var(--ink); stroke: var(--signal); stroke-width: 3; transition: fill .2s; }
+  .cp--school .cp__dot { stroke: #b79cff; }
+  .cp--cert .cp__dot { stroke: var(--ok); }
+  .cp--next .cp__dot { stroke: var(--predict); stroke-dasharray: 3 3; }
+  .cp__label { fill: var(--white); font: 700 15px var(--head); }
+  .cp__date { fill: var(--muted); font: 400 12px var(--mono); }
+  .cp--next .cp__label { fill: var(--predict); }
+  .cp:hover .cp__halo, .cp:focus-visible .cp__halo, .cp[aria-pressed='true'] .cp__halo { opacity: .2; }
+  .cp[aria-pressed='true'] .cp__dot { fill: var(--signal); }
+  .cp--next[aria-pressed='true'] .cp__dot { fill: var(--predict); }
+  .cp:focus-visible .cp__dot { stroke: var(--white); }
+
+  .curve__detail { min-height: 260px; }
+  .ckpt { animation: in .35s var(--ease); }
+  @keyframes in { from { opacity: 0; transform: translateX(10px); } }
+  .ckpt__org { font-size: .78rem; color: var(--predict); margin: 0 0 6px; }
+  .ckpt h3 { font-size: 1.5rem; margin-bottom: 10px; }
+  .ckpt__learned { color: var(--white); font-size: 1.05rem; margin-bottom: 12px; }
+  .ckpt ul { margin: 0 0 16px; padding-left: 1.1em; }
+  .ckpt li { margin-bottom: 6px; }
+  .ckpt li::marker { color: var(--signal); }
+
+  .curve__chips { display: none; }
+  .curve__chips .mono { font-size: .72rem; color: var(--muted); }
+  @media (max-width: 700px) {
+    .cp__label, .cp__date { display: none; }
+    .curve__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  }
+  @media (max-width: 900px) {
+    .curve { grid-template-columns: 1fr; }
+    .cp__label { font-size: 22px; }
+    .cp__date { font-size: 18px; }
+    .curve__detail { min-height: 0; }
   }
 </style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-curve]').forEach((root) => {
+    const cps = [...root.querySelectorAll<SVGGElement>('.cp')];
+    const show = (id: string) => {
+      cps.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.id === id)));
+      root.querySelectorAll<HTMLButtonElement>('[data-chip]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.chip === id)));
+      root.querySelectorAll<HTMLElement>('[data-detail]').forEach((d) => { d.hidden = d.dataset.detail !== id; });
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-chip]').forEach((b) => b.addEventListener('click', () => show(b.dataset.chip!)));
+    cps.forEach((c, i) => {
+      c.addEventListener('click', () => show(c.dataset.id!));
+      c.addEventListener('mouseenter', () => show(c.dataset.id!));
+      c.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(c.dataset.id!); }
+        if (e.key === 'ArrowRight') { const n = cps[(i + 1) % cps.length]; n.focus(); show(n.dataset.id!); }
+        if (e.key === 'ArrowLeft') { const n = cps[(i - 1 + cps.length) % cps.length]; n.focus(); show(n.dataset.id!); }
+      });
+    });
+  });
+</script>

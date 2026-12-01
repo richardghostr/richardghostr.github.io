@@ -1,0 +1,464 @@
+---
+/**
+ * Aperçu visuel d'un projet.
+ * - Quand la fiche publie des chiffres, le visuel est un vrai graphique de ces chiffres
+ *   (`data-real`) : barres, comparaisons.
+ * - Sinon, c'est un pictogramme technique qui montre ce que fait le projet.
+ * Toutes les illustrations partagent le repère 320 × 180 et la couleur de catégorie.
+ */
+interface Props { slug: string; color: string; class?: string; label?: string }
+const { slug, color: c, class: cls, label } = Astro.props;
+
+const ink = '#0b131d';
+const panel = '#14243a';
+const line = '#2a405a';
+const soft = '#8299aa';
+const white = '#f1f5f8';
+const amber = '#f2b45e';
+const cyan = '#5ec8f2';
+
+// Générateur pseudo-aléatoire déterministe : même dessin à chaque build.
+let seed = 0;
+for (const ch of slug) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+const realData = ['scoring-risque-credit', 'parkinson-score-prediction', 'reconstruction-generative-donnees', 'accidents-route-france'];
+const isReal = realData.includes(slug);
+
+// ---- Briques réutilisables ----
+const series = (n: number, x0: number, x1: number, base: number, amp: number, trend: number, noise = 6) =>
+  Array.from({ length: n }, (_, i) => {
+    const x = x0 + (i * (x1 - x0)) / (n - 1);
+    const y = base - i * trend - Math.sin(i * 0.9) * amp - (rnd() - 0.5) * noise;
+    return [x, y] as [number, number];
+  });
+const path = (pts: [number, number][]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
+
+// Données des projets à chiffres réels (extraites des fiches)
+const credit = [
+  { k: 'Hasard', v: 0.147 }, { k: 'Grade', v: 0.2308 }, { k: 'Taux d’intérêt', v: 0.2529 }, { k: 'AutoML v0.2', v: 0.2681 },
+];
+const salesAll = series(22, 24, 296, 136, 13, 1.7, 7);
+const sales = salesAll.slice(0, 16);
+const salesFc = salesAll.slice(15).map((p, i) => [p[0], i === 0 ? p[1] : p[1] + (rnd() - 0.5) * 4] as [number, number]);
+
+// Nuages pour le clustering spatial
+const clusters = [
+  { x: 70, y: 70, n: 22, s: 18 }, { x: 150, y: 110, n: 30, s: 22 }, { x: 230, y: 62, n: 18, s: 14 }, { x: 255, y: 130, n: 14, s: 12 }, { x: 110, y: 140, n: 10, s: 10 },
+].map((cl) => ({ ...cl, pts: Array.from({ length: cl.n }, () => [cl.x + (rnd() - 0.5) * cl.s * 2, cl.y + (rnd() - 0.5) * cl.s * 1.6]) }));
+const noise = Array.from({ length: 26 }, () => [16 + rnd() * 290, 20 + rnd() * 150]);
+const clusterColors = [c, cyan, amber, '#b79cff', '#7fd8a6'];
+
+// Grille de reconstruction
+const recon = Array.from({ length: 6 }, (_, r) => Array.from({ length: 10 }, (_, k) => ({ r, k, v: 0.25 + 0.6 * Math.abs(Math.sin(r * 0.8 + k * 0.55)), masked: rnd() < 0.3 })));
+
+// Ultimate tic-tac-toe
+const ttt = Array.from({ length: 81 }, () => { const v = rnd(); return v < 0.18 ? 'x' : v < 0.34 ? 'o' : ''; });
+
+// Présence des stagiaires
+const attend = Array.from({ length: 5 }, () => Array.from({ length: 14 }, () => rnd()));
+---
+<svg
+  viewBox="0 0 320 180"
+  class:list={['pv', cls]}
+  role="img"
+  aria-label={label ?? 'Illustration du projet'}
+  data-real={isReal ? 'true' : undefined}
+  style={`--c:${c}`}
+>
+  <rect width="320" height="180" rx="10" fill={ink} />
+
+  {slug === 'scoring-risque-credit' && (
+    <g>
+      <text x="18" y="24" fill={soft} font-size="10" font-family="JetBrains Mono, monospace">Average precision · bloc test</text>
+      {credit.map((d, i) => {
+        const w = (d.v / 0.3) * 190;
+        const y = 40 + i * 32;
+        return (
+          <g class="bar" style={`--i:${i}`}>
+            <text x="18" y={y + 13} fill={i === 3 ? white : soft} font-size="11" font-family="Source Sans 3, sans-serif">{d.k}</text>
+            <rect x="104" y={y} width="190" height="18" rx="4" fill={panel} />
+            <rect class="bar__fill" x="104" y={y} width={w} height="18" rx="4" fill={i === 3 ? c : i === 0 ? line : '#3b5874'} />
+            <text x={104 + w + 6} y={y + 13} fill={white} font-size="10.5" font-family="JetBrains Mono, monospace">{d.v.toFixed(3).replace('.', ',')}</text>
+          </g>
+        );
+      })}
+    </g>
+  )}
+
+  {slug === 'parkinson-score-prediction' && (
+    <g>
+      <text x="18" y="24" fill={soft} font-size="10" font-family="JetBrains Mono, monospace">RMSE · GroupKFold par patient (↓ mieux)</text>
+      <g class="bar" style="--i:0">
+        <rect x="60" y={150 - 96} width="70" height="96" rx="5" fill="#3b5874" class="bar__fill bar__fill--v" />
+        <text x="95" y={150 - 102} text-anchor="middle" fill={white} font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">16,50</text>
+        <text x="95" y="166" text-anchor="middle" fill={soft} font-size="11" font-family="Source Sans 3, sans-serif">Baseline</text>
+      </g>
+      <g class="bar" style="--i:1">
+        <rect x="190" y={150 - 20} width="70" height="20" rx="5" fill={c} class="bar__fill bar__fill--v" />
+        <text x="225" y={150 - 26} text-anchor="middle" fill={white} font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">3,43</text>
+        <text x="225" y="166" text-anchor="middle" fill={soft} font-size="11" font-family="Source Sans 3, sans-serif">Ensemble</text>
+      </g>
+      <line x1="40" y1="150" x2="290" y2="150" stroke={line} />
+      <text x="160" y="104" text-anchor="middle" fill={amber} font-size="12" font-family="JetBrains Mono, monospace">÷ 4,8</text>
+    </g>
+  )}
+
+  {slug === 'reconstruction-generative-donnees' && (
+    <g>
+      <text x="18" y="22" fill={soft} font-size="10" font-family="JetBrains Mono, monospace">masqué → reconstruit par diffusion</text>
+      {recon.flat().map((cell) => (
+        <rect
+          class:list={['px', { 'px--masked': cell.masked }]}
+          x={18 + cell.k * 13} y={34 + cell.r * 13} width="11" height="11" rx="2"
+          fill={cell.masked ? panel : c} fill-opacity={cell.masked ? 1 : cell.v}
+          style={`--d:${(cell.r * 10 + cell.k) * 18}ms`}
+        />
+      ))}
+      <g font-family="JetBrains Mono, monospace">
+        <text x="166" y="48" fill={soft} font-size="10">fraction récupérée</text>
+        <text x="166" y="74" fill={white} font-size="22" font-weight="700">0,90</text>
+        <text x="226" y="74" fill={soft} font-size="10">Quijote</text>
+        <text x="166" y="104" fill={white} font-size="22" font-weight="700">0,83</text>
+        <text x="226" y="104" fill={soft} font-size="10">BloodMNIST</text>
+      </g>
+      <text x="18" y="160" fill={soft} font-size="10" font-family="JetBrains Mono, monospace">VAE · GAIN · diffusion comparés</text>
+    </g>
+  )}
+
+  {slug === 'accidents-route-france' && (
+    <g>
+      {noise.map((p) => <circle cx={p[0]} cy={p[1]} r="1.6" fill={line} />)}
+      {clusters.map((cl, i) => cl.pts.map((p, j) => (
+        <circle class="dotc" cx={p[0].toFixed(1)} cy={p[1].toFixed(1)} r="2.4" fill={clusterColors[i]} style={`--d:${(i * 120 + j * 12)}ms`} />
+      )))}
+      <rect x="14" y="140" width="170" height="28" rx="6" fill={panel} />
+      <text x="24" y="158" fill={white} font-size="11" font-family="JetBrains Mono, monospace">HDBSCAN · 653 clusters</text>
+    </g>
+  )}
+
+  {slug === 'prevision-ventes' && (
+    <g>
+      <line x1={sales[15][0]} y1="18" x2={sales[15][0]} y2="150" stroke={soft} stroke-dasharray="3 4" />
+      <text x={sales[15][0] + 6} y="28" fill={soft} font-size="10" font-family="JetBrains Mono, monospace">horizon 14 j</text>
+      <path d={`${path(salesFc.map((p, i) => [p[0], p[1] - 4 - i * 3] as [number, number]))}L${[...salesFc].reverse().map((p, i) => `${p[0]},${(p[1] + 4 + (salesFc.length - 1 - i) * 3).toFixed(1)}`).join('L')}Z`} fill={amber} fill-opacity=".16" />
+      <path class="draw" d={path(sales)} fill="none" stroke={cyan} stroke-width="2.4" stroke-linejoin="round" />
+      <path class="draw draw--late" d={path(salesFc)} fill="none" stroke={amber} stroke-width="2.4" stroke-dasharray="5 4" />
+      <text x="24" y="166" fill={white} font-size="11" font-family="JetBrains Mono, monospace">XGBoost · LightGBM · Prophet</text>
+    </g>
+  )}
+
+  {slug === 'prediction-prix-airbnb' && (
+    <g>
+      <line x1="30" y1="160" x2="290" y2="20" stroke={soft} stroke-dasharray="4 4" />
+      {Array.from({ length: 60 }, () => { const t = rnd(); const e = (rnd() - 0.5) * 46; return [30 + t * 260 + e * 0.3, 160 - t * 140 + e]; }).map((p, i) => (
+        <circle class="dotc" cx={p[0].toFixed(1)} cy={p[1].toFixed(1)} r="2.6" fill={c} fill-opacity=".8" style={`--d:${i * 15}ms`} />
+      ))}
+      <text x="30" y="30" fill={soft} font-size="10" font-family="JetBrains Mono, monospace">prédit vs réel · log(prix)</text>
+      <rect x="176" y="140" width="128" height="26" rx="6" fill={panel} />
+      <text x="186" y="157" fill={white} font-size="11" font-family="JetBrains Mono, monospace">RMSE 0,391</text>
+    </g>
+  )}
+
+  {slug === 'prediction-resultats-ligue-1' && (
+    <g font-family="Source Sans 3, sans-serif">
+      <rect x="24" y="22" width="272" height="54" rx="8" fill={panel} />
+      <circle cx="60" cy="49" r="14" fill={c} /><circle cx="260" cy="49" r="14" fill={amber} />
+      <text x="160" y="56" text-anchor="middle" fill={white} font-size="20" font-weight="700" font-family="JetBrains Mono, monospace">? – ?</text>
+      {[['Domicile', 0.52, c], ['Nul', 0.23, soft], ['Extérieur', 0.25, amber]].map(([k, v, col], i) => (
+        <g class="bar" style={`--i:${i}`}>
+          <text x="24" y={104 + i * 24} fill={soft} font-size="11">{k}</text>
+          <rect x="90" y={94 + i * 24} width="200" height="13" rx="3" fill={panel} />
+          <rect class="bar__fill" x="90" y={94 + i * 24} width={200 * (v as number)} height="13" rx="3" fill={col as string} />
+        </g>
+      ))}
+      <text x="24" y="172" fill={soft} font-size="10" font-family="JetBrains Mono, monospace">classification multiclasse · acc. 0,67</text>
+    </g>
+  )}
+
+  {slug === 'unguealhealth' && (
+    <g>
+      <defs>
+        <radialGradient id={`hot-${slug}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ff5a3c" stop-opacity=".9" />
+          <stop offset=".5" stop-color={amber} stop-opacity=".55" />
+          <stop offset="1" stop-color={cyan} stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <path d="M92 180 V70 C92 22 172 22 172 70 V180Z" fill="#b98a6f" />
+      <path d="M106 66 C106 38 158 38 158 66 L156 128 C156 140 108 140 108 128Z" fill="#e5c3b0" />
+      <ellipse class="heat" cx="132" cy="92" rx="22" ry="34" fill={`url(#hot-${slug})`} />
+      <g font-family="JetBrains Mono, monospace" font-size="10.5">
+        <text x="196" y="52" fill={soft}>Grad-CAM</text>
+        {[['classe A', 0.78], ['classe B', 0.12], ['classe C', 0.06]].map(([k, v], i) => (
+          <g class="bar" style={`--i:${i}`}>
+            <text x="196" y={76 + i * 26} fill={white}>{k}</text>
+            <rect x="196" y={81 + i * 26} width="100" height="6" rx="3" fill={panel} />
+            <rect class="bar__fill" x="196" y={81 + i * 26} width={100 * (v as number)} height="6" rx="3" fill={c} />
+          </g>
+        ))}
+      </g>
+    </g>
+  )}
+
+  {slug === 'ultimate-tic-tac-toe' && (
+    <g>
+      {Array.from({ length: 9 }, (_, s) => {
+        const sx = 92 + (s % 3) * 46;
+        const sy = 18 + Math.floor(s / 3) * 50;
+        return (
+          <g>
+            <rect x={sx} y={sy} width="42" height="46" rx="4" fill={panel} stroke={s === 4 ? amber : line} stroke-width={s === 4 ? 1.6 : 1} />
+            {Array.from({ length: 9 }, (_, k) => {
+              const v = ttt[s * 9 + k];
+              const cx = sx + 7 + (k % 3) * 14;
+              const cy = sy + 8 + Math.floor(k / 3) * 15;
+              return v === 'x' ? <text x={cx} y={cy + 4} text-anchor="middle" fill={cyan} font-size="11" font-weight="700">×</text>
+                : v === 'o' ? <circle cx={cx} cy={cy} r="3.6" fill="none" stroke={amber} stroke-width="1.6" /> : null;
+            })}
+          </g>
+        );
+      })}
+      <text x="18" y="40" fill={soft} font-size="10" font-family="JetBrains Mono, monospace">minimax</text>
+      <text x="18" y="56" fill={white} font-size="13" font-family="JetBrains Mono, monospace">α ≥ β ✂</text>
+    </g>
+  )}
+
+  {slug === 'document-quality-monitor' && (
+    <g font-family="JetBrains Mono, monospace">
+      {Array.from({ length: 5 }, (_, i) => {
+        const bad = i === 1 || i === 3;
+        return (
+          <g class="bar" style={`--i:${i}`}>
+            <rect x="20" y={22 + i * 28} width="150" height="20" rx="4" fill={panel} />
+            <rect x="28" y={29 + i * 28} width={50 + rnd() * 60} height="6" rx="3" fill={line} />
+            <rect x="178" y={24 + i * 28} width="22" height="16" rx="8" fill={bad ? '#f28b82' : '#7fd8a6'} fill-opacity=".9" />
+          </g>
+        );
+      })}
+      <circle cx="262" cy="84" r="36" fill="none" stroke={panel} stroke-width="9" />
+      <circle class="ring" cx="262" cy="84" r="36" fill="none" stroke={c} stroke-width="9" stroke-dasharray={`${2 * Math.PI * 36 * 0.6} 999`} transform="rotate(-90 262 84)" />
+      <text x="262" y="90" text-anchor="middle" fill={white} font-size="15" font-weight="700">score</text>
+      <text x="216" y="148" fill={soft} font-size="10">conformité</text>
+    </g>
+  )}
+
+  {(slug === 'veille-cve-anssi') && (
+    <g font-family="JetBrains Mono, monospace" font-size="10">
+      {[['RSS', 'ANSSI'], ['CVE', 'extraction'], ['CVSS', 'EPSS'], ['Alerte', 'priorité']].map(([a, b], i) => (
+        <g>
+          <rect x={14 + i * 76} y="62" width="64" height="50" rx="8" fill={panel} stroke={i === 3 ? c : line} />
+          <text x={46 + i * 76} y="84" text-anchor="middle" fill={white} font-size="12" font-weight="700">{a}</text>
+          <text x={46 + i * 76} y="100" text-anchor="middle" fill={soft}>{b}</text>
+          {i < 3 && <path d={`M${78 + i * 76} 87 h12`} stroke={c} stroke-width="1.6" />}
+        </g>
+      ))}
+      <circle class="packet" r="3.4" fill={amber}><animateMotion dur="2.6s" repeatCount="indefinite" path="M46 136 H274" /></circle>
+      <path d="M46 136 H274" stroke={line} stroke-dasharray="2 4" />
+      <text x="14" y="34" fill={soft}>flux → enrichissement → priorisation</text>
+    </g>
+  )}
+
+  {slug === 'veille-cve-streamlit' && (
+    <g font-family="JetBrains Mono, monospace" font-size="10">
+      <rect x="14" y="14" width="292" height="152" rx="8" fill={panel} />
+      <rect x="14" y="14" width="292" height="18" rx="8" fill={line} />
+      <circle cx="26" cy="23" r="3" fill="#f28b82" /><circle cx="36" cy="23" r="3" fill={amber} /><circle cx="46" cy="23" r="3" fill="#7fd8a6" />
+      {[['Critique', 0.35, '#f28b82'], ['Élevée', 0.7, amber], ['Moyenne', 0.9, c], ['Faible', 0.45, soft]].map(([k, v, col], i) => (
+        <g class="bar" style={`--i:${i}`}>
+          <rect class="bar__fill bar__fill--v" x={40 + i * 62} y={150 - 100 * (v as number)} width="38" height={100 * (v as number)} rx="3" fill={col as string} />
+          <text x={59 + i * 62} y="162" text-anchor="middle" fill={soft} font-size="9">{k}</text>
+        </g>
+      ))}
+    </g>
+  )}
+
+  {slug === 'kubebudget' && (
+    <g font-family="JetBrains Mono, monospace" font-size="9.5">
+      {['Auth', 'Users', 'Transac.', 'Budgets', 'Notif.'].map((n, i) => {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        const x = 160 + Math.cos(a) * 112;
+        const y = 92 + Math.sin(a) * 62;
+        return (
+          <g>
+            <path d={`M160 92 L${x.toFixed(1)} ${y.toFixed(1)}`} stroke={line} stroke-dasharray="3 3" />
+            <circle class="packet" r="2.6" fill={amber}><animateMotion dur={`${1.6 + i * 0.3}s`} repeatCount="indefinite" path={`M${x.toFixed(1)} ${y.toFixed(1)} L160 92`} /></circle>
+            <rect x={x - 30} y={y - 12} width="60" height="24" rx="6" fill={panel} stroke={c} />
+            <text x={x} y={y + 4} text-anchor="middle" fill={white}>{n}</text>
+          </g>
+        );
+      })}
+      <rect x="122" y="78" width="76" height="28" rx="8" fill={amber} fill-opacity=".2" stroke={amber} />
+      <text x="160" y="96" text-anchor="middle" fill={white} font-weight="700">RabbitMQ</text>
+    </g>
+  )}
+
+  {slug === 'alterdune' && (
+    <g font-family="JetBrains Mono, monospace" font-size="10">
+      <rect x="36" y="40" width="40" height="40" fill={cyan} /><rect x="44" y="48" width="8" height="8" fill={ink} /><rect x="60" y="48" width="8" height="8" fill={ink} />
+      <rect x="236" y="34" width="48" height="48" fill={c} /><rect x="244" y="46" width="10" height="6" fill={ink} /><rect x="266" y="46" width="10" height="6" fill={ink} />
+      <text x="36" y="100" fill={soft}>PV</text><rect x="56" y="92" width="70" height="8" rx="2" fill={panel} /><rect x="56" y="92" width="52" height="8" rx="2" fill="#7fd8a6" />
+      <text x="200" y="100" fill={soft}>Clémence</text><rect x="200" y="106" width="96" height="8" rx="2" fill={panel} /><rect class="bar__fill" x="200" y="106" width="70" height="8" rx="2" fill={amber} />
+      {['Attaquer', 'Agir', 'Épargner'].map((b, i) => (
+        <g>
+          <rect x={36 + i * 88} y="132" width="78" height="26" rx="5" fill={i === 2 ? amber : panel} stroke={line} />
+          <text x={75 + i * 88} y="149" text-anchor="middle" fill={i === 2 ? ink : white} font-weight="700">{b}</text>
+        </g>
+      ))}
+    </g>
+  )}
+
+  {/* Applications web : une fenêtre de navigateur, avec un contenu propre au métier */}
+  {['divine-art-corporation', 'ecommerce-mern', 'exam-platform', 'ist-mad', 'printmanager', 'le-gastronome', 'laverie-auto', 'ma-chambre', 'suivi-stagiaires', 'espace-travel-tours'].includes(slug) && (
+    <g font-family="JetBrains Mono, monospace" font-size="9.5">
+      <rect x="14" y="12" width="292" height="156" rx="8" fill={panel} />
+      <rect x="14" y="12" width="292" height="20" rx="8" fill={line} />
+      <circle cx="27" cy="22" r="3" fill="#f28b82" /><circle cx="37" cy="22" r="3" fill={amber} /><circle cx="47" cy="22" r="3" fill="#7fd8a6" />
+      <rect x="62" y="17" width="140" height="10" rx="5" fill={ink} />
+
+      {slug === 'divine-art-corporation' && (
+        <g>
+          <rect x="28" y="44" width="110" height="112" rx="4" fill={white} />
+          <rect x="38" y="54" width="50" height="8" fill={c} />
+          {[0, 1, 2, 3, 4].map((i) => <rect x="38" y={74 + i * 12} width={80 - i * 6} height="5" fill="#c9d3dc" />)}
+          <text x="96" y="148" fill={ink} font-size="10" font-weight="700">PDF</text>
+          {Array.from({ length: 5 }, (_, r) => Array.from({ length: 4 }, (_, k) => (
+            <rect x={154 + k * 36} y={46 + r * 22} width="34" height="20" fill={r === 0 ? c : ink} fill-opacity={r === 0 ? 0.7 : 1} stroke={line} />
+          )))}
+        </g>
+      )}
+      {slug === 'ecommerce-mern' && (
+        <g>
+          {Array.from({ length: 6 }, (_, i) => (
+            <g>
+              <rect x={28 + (i % 3) * 84} y={44 + Math.floor(i / 3) * 62} width="76" height="54" rx="5" fill={ink} />
+              <rect x={36 + (i % 3) * 84} y={50 + Math.floor(i / 3) * 62} width="60" height="26" rx="3" fill={c} fill-opacity={0.35 + (i % 3) * 0.2} />
+              <rect x={36 + (i % 3) * 84} y={84 + Math.floor(i / 3) * 62} width="34" height="5" fill={soft} />
+            </g>
+          ))}
+          <circle cx="288" cy="22" r="7" fill={amber} /><text x="288" y="25.5" text-anchor="middle" fill={ink} font-weight="700">3</text>
+        </g>
+      )}
+      {slug === 'exam-platform' && (
+        <g>
+          <rect x="28" y="44" width="190" height="112" rx="6" fill={ink} />
+          <text x="40" y="64" fill={white} font-size="11">Question 7 / 20</text>
+          {[0, 1, 2, 3].map((i) => (
+            <g>
+              <circle cx="46" cy={84 + i * 18} r="5" fill="none" stroke={i === 2 ? c : soft} stroke-width="1.6" />
+              {i === 2 && <circle cx="46" cy={84 + i * 18} r="2.4" fill={c} />}
+              <rect x="58" y={81 + i * 18} width={90 + i * 14} height="6" rx="3" fill={line} />
+            </g>
+          ))}
+          <circle cx="262" cy="100" r="30" fill="none" stroke={ink} stroke-width="7" />
+          <circle class="ring" cx="262" cy="100" r="30" fill="none" stroke={amber} stroke-width="7" stroke-dasharray={`${2 * Math.PI * 30 * 0.7} 999`} transform="rotate(-90 262 100)" />
+          <text x="262" y="104" text-anchor="middle" fill={white} font-size="11">12:40</text>
+        </g>
+      )}
+      {slug === 'ist-mad' && (
+        <g>
+          <rect x="28" y="42" width="264" height="56" rx="5" fill={c} fill-opacity=".35" />
+          <rect x="40" y="56" width="120" height="10" rx="3" fill={white} /><rect x="40" y="72" width="80" height="6" rx="3" fill={white} fill-opacity=".6" />
+          <rect x="232" y="50" width="50" height="18" rx="9" fill={ink} /><text x="244" y="62" fill={white}>FR</text><text x="264" y="62" fill={soft}>EN</text>
+          {[0, 1, 2].map((i) => <rect x={28 + i * 90} y="108" width="84" height="48" rx="5" fill={ink} />)}
+        </g>
+      )}
+      {slug === 'printmanager' && (
+        <g>
+          {[0.85, 0.3, 0.6, 0.12].map((v, i) => (
+            <g>
+              <rect x={32 + i * 68} y="52" width="52" height="34" rx="4" fill={ink} stroke={line} />
+              <rect x={40 + i * 68} y="44" width="36" height="10" rx="2" fill={soft} />
+              <rect x={40 + i * 68} y="96" width="36" height="54" rx="3" fill={ink} />
+              <rect class="bar__fill bar__fill--v" x={40 + i * 68} y={96 + 54 * (1 - v)} width="36" height={54 * v} rx="3" fill={v < 0.2 ? '#f28b82' : c} />
+            </g>
+          ))}
+          <text x="32" y="164" fill={soft}>niveaux de toner · SNMP</text>
+        </g>
+      )}
+      {slug === 'le-gastronome' && (
+        <g>
+          {[0, 1, 2, 3].map((i) => (
+            <g>
+              <circle cx="40" cy={54 + i * 28} r="9" fill={c} fill-opacity={0.4 + i * 0.15} />
+              <rect x="56" y={50 + i * 28} width="90" height="6" rx="3" fill={line} />
+              <text x="160" y={58 + i * 28} fill={white}>{12 + i * 3} €</text>
+            </g>
+          ))}
+          {Array.from({ length: 4 }, (_, r) => Array.from({ length: 5 }, (_, k) => (
+            <rect x={196 + k * 20} y={48 + r * 24} width="16" height="18" rx="3" fill={(r * 5 + k) % 7 === 3 ? amber : ink} />
+          )))}
+        </g>
+      )}
+      {slug === 'laverie-auto' && (
+        <g>
+          <path d="M34 120 h70 l-6 -16 h-50 z" fill={c} /><circle cx="48" cy="122" r="7" fill={ink} /><circle cx="90" cy="122" r="7" fill={ink} />
+          {[0, 1, 2].map((i) => <circle cx={52 + i * 18} cy={70 - (i % 2) * 8} r="4" fill={cyan} fill-opacity=".6" />)}
+          {[40, 65, 52, 80, 70, 95, 60].map((v, i) => (
+            <rect class="bar__fill bar__fill--v" x={140 + i * 22} y={150 - v} width="14" height={v} rx="2" fill={i === 5 ? amber : c} style={`--i:${i}`} />
+          ))}
+          <text x="140" y="164" fill={soft}>recettes / jour</text>
+        </g>
+      )}
+      {slug === 'ma-chambre' && (
+        <g>
+          {Array.from({ length: 8 }, (_, i) => {
+            const st = [0, 0, 1, 0, 2, 0, 1, 0][i];
+            return (
+              <g>
+                <rect x={30 + (i % 4) * 68} y={46 + Math.floor(i / 4) * 56} width="60" height="46" rx="5" fill={ink} stroke={line} />
+                <text x={40 + (i % 4) * 68} y={64 + Math.floor(i / 4) * 56} fill={white}>Ch. {i + 1}</text>
+                <rect x={40 + (i % 4) * 68} y={74 + Math.floor(i / 4) * 56} width="40" height="10" rx="5" fill={st === 0 ? '#7fd8a6' : st === 1 ? amber : '#f28b82'} fill-opacity=".85" />
+              </g>
+            );
+          })}
+        </g>
+      )}
+      {slug === 'suivi-stagiaires' && (
+        <g>
+          {attend.map((row, r) => row.map((v, k) => (
+            <rect x={30 + k * 19} y={48 + r * 21} width="16" height="17" rx="3" fill={v < 0.12 ? '#f28b82' : v < 0.25 ? amber : c} fill-opacity={v < 0.25 ? 0.9 : 0.35 + v * 0.5} />
+          )))}
+          <text x="30" y="164" fill={soft}>pointage · 5 stagiaires × 14 jours</text>
+        </g>
+      )}
+      {slug === 'espace-travel-tours' && (
+        <g>
+          <path d="M40 140 Q160 20 280 110" fill="none" stroke={c} stroke-width="2" stroke-dasharray="5 5" />
+          <circle cx="40" cy="140" r="5" fill={cyan} /><circle cx="280" cy="110" r="5" fill={amber} />
+          <path d="M0 0 l10 4 l-10 4 l2 -4z" fill={white}>
+            <animateMotion dur="4s" repeatCount="indefinite" rotate="auto" path="M40 140 Q160 20 280 110" />
+          </path>
+          <rect x="196" y="132" width="96" height="26" rx="5" fill={ink} /><text x="206" y="149" fill={white}>visa · billet</text>
+        </g>
+      )}
+    </g>
+  )}
+</svg>
+
+<style>
+  .pv { display: block; width: 100%; height: auto; }
+  /* Animations déclenchées au survol de la carte parente ou à l'entrée dans la page */
+  .bar__fill { transform-box: fill-box; transform-origin: left center; }
+  .bar__fill--v { transform-origin: center bottom; }
+  .draw { stroke-dasharray: 600; stroke-dashoffset: 0; }
+  :global(.pv-animate) .bar__fill { animation: grow .9s var(--ease) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  :global(.pv-animate) .bar__fill--v { animation-name: growv; }
+  :global(.pv-animate) .draw { animation: draw 1.4s var(--ease) both; }
+  :global(.pv-animate) .draw--late { animation-delay: .8s; }
+  :global(.pv-animate) .px--masked { animation: fill 1.6s var(--ease) both; animation-delay: var(--d); }
+  :global(.pv-animate) .dotc { animation: pop .5s var(--ease) both; animation-delay: var(--d); }
+  :global(.pv-animate) .ring { animation: ring 1.2s var(--ease) both; }
+  :global(.pv-animate) .heat { animation: heat 2.4s ease-in-out infinite alternate; }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes growv { from { transform: scaleY(0); } }
+  @keyframes draw { from { stroke-dashoffset: 600; } }
+  @keyframes fill { 60% { fill: var(--c); fill-opacity: .9; } to { fill: var(--c); fill-opacity: .55; } }
+  @keyframes pop { from { opacity: 0; transform: scale(0); transform-box: fill-box; transform-origin: center; } }
+  @keyframes ring { from { stroke-dasharray: 0 999; } }
+  @keyframes heat { from { opacity: .55; } to { opacity: 1; } }
+  .packet { opacity: .9; }
+  @media (prefers-reduced-motion: reduce) {
+    .packet, .pv path animateMotion { display: none; }
+  }
+</style>

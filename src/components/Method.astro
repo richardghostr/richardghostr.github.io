@@ -1,84 +1,110 @@
 ---
 /**
- * « Ma méthode » : cinq habitudes de travail, chacune prouvée par un projet réel.
- * Les extraits viennent des fiches projets.
+ * « Ma méthode » sous forme de pipeline : des données circulent d'une étape à l'autre.
+ * Chaque étape s'ouvre sur la preuve tirée d'un projet réel.
  */
 const steps = [
-  {
-    verb: 'Comprendre',
-    title: 'Comprendre la donnée avant de la modéliser',
-    text: 'Nettoyage, contrôle de cohérence entre tables, stockage intermédiaire en Parquet pour ne pas relancer les traitements lourds.',
-    proof: { label: 'Accidents de la route', slug: 'accidents-route-france', detail: '382 721 accidents préparés en tables vérifiées' },
-  },
-  {
-    verb: 'Valider',
-    title: 'Valider sans se mentir',
-    text: 'Validation groupée par patient, séparation temporelle, chasse aux fuites de données : un bon score doit généraliser.',
-    proof: { label: 'Parkinson', slug: 'parkinson-score-prediction', detail: 'GroupKFold par patient, RMSE 3,43 contre 16,50 pour la baseline' },
-  },
-  {
-    verb: 'Choisir',
-    title: 'Choisir l’outil qui colle au terrain',
-    text: 'HDBSCAN plutôt que DBSCAN quand la densité varie entre ville et campagne ; FP-Growth quand Apriori devient trop lent.',
-    proof: { label: 'Clustering spatial', slug: 'accidents-route-france', detail: '653 clusters, silhouette +0,52' },
-  },
-  {
-    verb: 'Livrer',
-    title: 'Livrer un outil, pas un notebook',
-    text: 'API d’inférence, interface d’analyse, conteneurs Docker et intégration continue pour que le modèle soit utilisable.',
-    proof: { label: 'Prévision de ventes', slug: 'prevision-ventes', detail: 'FastAPI, Streamlit, Docker et tests' },
-  },
-  {
-    verb: 'Borner',
-    title: 'Dire ce que les résultats ne prouvent pas',
-    text: 'Calibration, seuils de décision, variables indisponibles au moment voulu : les limites sont écrites noir sur blanc.',
-    proof: { label: 'Scoring crédit', slug: 'scoring-risque-credit', detail: 'AP 0,268 contre 0,147 au hasard, sans usage opérationnel revendiqué' },
-  },
+  { verb: 'Comprendre', icon: 'M-9 -6h18M-9 0h18M-9 6h11', title: 'La donnée avant le modèle', proof: '382 721 accidents nettoyés, tables vérifiées, stockage Parquet', slug: 'accidents-route-france', project: 'Accidents de la route' },
+  { verb: 'Valider', icon: 'M-8 0l5 6 11-12', title: 'Sans fuite de données', proof: 'GroupKFold par patient : RMSE 3,43 contre 16,50 pour la baseline', slug: 'parkinson-score-prediction', project: 'Parkinson' },
+  { verb: 'Choisir', icon: 'M-8 6a4 4 0 1 0 0.1 0M5 -6a4 4 0 1 0 0.1 0M-5 4 3 -4', title: 'L’outil adapté au terrain', proof: 'HDBSCAN plutôt que DBSCAN : la densité varie entre ville et campagne', slug: 'accidents-route-france', project: 'Clustering spatial' },
+  { verb: 'Livrer', icon: 'M-9 -5h18v10h-18zM-4 9h8', title: 'Un outil, pas un notebook', proof: 'API FastAPI, interface Streamlit, Docker et CI', slug: 'prevision-ventes', project: 'Prévision de ventes' },
+  { verb: 'Borner', icon: 'M0 -9v10M0 6v2', title: 'Dire ce qui n’est pas prouvé', proof: 'AP 0,268 contre 0,147 au hasard, sans usage opérationnel revendiqué', slug: 'scoring-risque-credit', project: 'Scoring crédit' },
 ];
+const W = 1000;
+const xs = steps.map((_, i) => 100 + i * 200);
+const tube = `M20 110 C60 110 60 110 ${xs[0]} 110 ` + xs.slice(1).map((x, i) => `S${x - 100} ${i % 2 ? 70 : 150} ${x} 110`).join(' ') + ` S${W - 40} 110 ${W - 20} 110`;
 ---
-<ol class="method" data-reveal>
-  {steps.map((s, i) => (
-    <li class="step" style={`--i:${i}`}>
-      <div class="step__node" aria-hidden="true">
-        <span class="step__num mono">{String(i + 1).padStart(2, '0')}</span>
+<div class="pipe" data-pipe>
+  <div class="pipe__stage">
+  <svg class="pipe__svg" viewBox={`0 0 ${W} 220`} aria-hidden="true">
+    <path d={tube} class="pipe__tube" />
+    <path d={tube} class="pipe__flow" />
+    {[0, 1, 2, 3, 4, 5, 6].map((k) => (
+      <circle r={k % 3 === 0 ? 4 : 2.6} class="pipe__packet" fill={k % 2 ? '#f2b45e' : '#5ec8f2'}>
+        <animateMotion dur="7s" begin={`${-k}s`} repeatCount="indefinite" path={tube} />
+      </circle>
+    ))}
+  </svg>
+
+  <div class="pipe__steps" role="tablist" aria-label="Étapes de ma méthode">
+    {steps.map((s, i) => (
+      <div class="pipe__pos" role="presentation" style={`left:${(xs[i] / W) * 100}%`}>
+        <button class="station" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} aria-controls="pipe-panel" data-step={i} id={`step-${i}`} tabindex={i === 0 ? 0 : -1}>
+          <svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true"><path d={s.icon} /></svg>
+          <span class="station__verb">{s.verb}</span>
+        </button>
       </div>
-      <p class="step__verb mono">{s.verb}</p>
-      <h3>{s.title}</h3>
-      <p class="step__text">{s.text}</p>
-      <a class="step__proof" href={`/projets/${s.proof.slug}/`}>
-        <span class="step__proof-label">Preuve · {s.proof.label}</span>
-        <span>{s.proof.detail}</span>
-      </a>
-    </li>
-  ))}
-</ol>
+    ))}
+  </div>
+  </div>
+
+  <div class="pipe__panel" id="pipe-panel" role="tabpanel" aria-live="polite">
+    {steps.map((s, i) => (
+      <div class="proof" data-proof={i} hidden={i !== 0}>
+        <p class="proof__title">{s.title}</p>
+        <a class="proof__link" href={`/projets/${s.slug}/`}>
+          <span class="mono">preuve · {s.project}</span>
+          <span>{s.proof}</span>
+        </a>
+      </div>
+    ))}
+  </div>
+</div>
 
 <style>
-  .method { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; position: relative; counter-reset: none; }
-  /* Conduite de données qui relie les étapes */
-  .method::before {
-    content: ''; position: absolute; left: 22px; right: 22px; top: 21px; height: 2px;
-    background: repeating-linear-gradient(90deg, var(--predict) 0 8px, transparent 8px 16px);
-    background-size: 16px 2px; animation: flow 1.2s linear infinite; opacity: .7;
-  }
-  @keyframes flow { to { background-position: 16px 0; } }
-  .step { position: relative; display: flex; flex-direction: column; }
-  .step__node { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); border: 2px solid var(--signal); position: relative; z-index: 1; margin-bottom: 18px; transition: background .25s, border-color .25s; }
-  .step__num { font-size: .8rem; color: var(--white); }
-  .step:hover .step__node { background: var(--signal); }
-  .step:hover .step__num { color: var(--ink); }
-  .step__verb { font-size: .78rem; color: var(--predict); margin: 0 0 6px; }
-  .step h3 { font-size: 1.12rem; margin-bottom: 8px; line-height: 1.2; }
-  .step__text { font-size: .95rem; margin-bottom: 14px; }
-  .step__proof { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px; background: var(--bench); border: 1px solid var(--rule); text-decoration: none; color: var(--text); font-size: .88rem; transition: border-color .2s; }
-  .step__proof:hover { border-color: var(--signal); color: var(--text); }
-  .step__proof-label { font-weight: 600; color: var(--white); }
+  .pipe { position: relative; }
+  .pipe__stage { position: relative; padding-bottom: 40px; }
+  .pipe__svg { width: 100%; height: auto; }
+  .pipe__tube { fill: none; stroke: var(--bench-2); stroke-width: 22; stroke-linecap: round; }
+  .pipe__flow { fill: none; stroke: var(--rule); stroke-width: 2; stroke-dasharray: 2 10; animation: flow 1.4s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -24; } }
+  .pipe__steps { position: absolute; inset: 0; pointer-events: none; }
+  .pipe__pos { position: absolute; top: calc((100% - 40px) * 0.5); transform: translate(-50%, -33px); pointer-events: auto; }
+  .station { display: grid; justify-items: center; gap: 10px; background: none; border: 0; cursor: pointer; padding: 0; }
+  .station svg { width: 66px; height: 66px; padding: 18px; border-radius: 50%; background: var(--ink); border: 2px solid var(--rule); transition: border-color .25s, background .25s, transform .3s var(--ease); }
+  .station path { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .station__verb { font: 700 1.05rem var(--head); color: var(--text); transition: color .2s; }
+  .station:hover svg, .station[aria-selected='true'] svg { border-color: var(--predict); background: #1b2a3a; transform: scale(1.08); }
+  .station[aria-selected='true'] path { stroke: var(--predict); }
+  .station[aria-selected='true'] .station__verb, .station:hover .station__verb { color: var(--white); }
+  .station:focus-visible { outline: none; }
+  .station:focus-visible svg { outline: 2px solid var(--predict); outline-offset: 4px; }
 
-  @media (max-width: 1060px) {
-    .method { grid-template-columns: 1fr; gap: 0; }
-    .method::before { left: 21px; right: auto; top: 22px; bottom: 22px; width: 2px; height: auto; background: repeating-linear-gradient(180deg, var(--predict) 0 8px, transparent 8px 16px); background-size: 2px 16px; animation-name: flowv; }
-    @keyframes flowv { to { background-position: 0 16px; } }
-    .step { display: grid; grid-template-columns: 44px 1fr; column-gap: 18px; padding-bottom: 32px; }
-    .step__node { grid-row: span 5; margin: 0; }
+  .pipe__panel { margin-top: 24px; display: flex; justify-content: center; min-height: 120px; }
+  .proof { text-align: center; max-width: 620px; animation: in .4s var(--ease); }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  .proof__title { font: 800 clamp(1.5rem, 3.2vw, 2.2rem)/1.1 var(--head); color: var(--white); margin: 0 0 16px; }
+  .proof__link { display: inline-flex; flex-direction: column; gap: 4px; padding: 12px 20px; border-radius: 12px; background: var(--bench); border: 1px solid var(--rule); text-decoration: none; color: var(--text); transition: border-color .2s; }
+  .proof__link:hover { border-color: var(--predict); color: var(--white); }
+  .proof__link .mono { font-size: .76rem; color: var(--predict); }
+
+  @media (max-width: 760px) {
+    .pipe__svg { display: none; }
+    .pipe__stage { padding-bottom: 0; }
+    .pipe__steps { position: static; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; }
+    .pipe__pos { position: static; transform: none; }
+    .station { transform: none; }
+    .station svg { width: 54px; height: 54px; padding: 14px; }
+    .station__verb { font-size: .95rem; }
+    .pipe__panel { margin-top: 28px; }
   }
 </style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-pipe]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.station')];
+    const select = (i: number, focus = false) => {
+      tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+      root.querySelectorAll<HTMLElement>('[data-proof]').forEach((p) => { p.hidden = Number(p.dataset.proof) !== i; });
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(i));
+      t.addEventListener('mouseenter', () => select(i));
+      t.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') select((i + 1) % tabs.length, true);
+        if (e.key === 'ArrowLeft') select((i - 1 + tabs.length) % tabs.length, true);
+      });
+    });
+  });
+</script>

@@ -69,10 +69,11 @@ export function initLatentMap(root: HTMLElement): void {
       .map((q) => `<button type="button" data-goto="${q!.slug}">${esc(q!.name)}</button>`)
       .join(', ');
     body.innerHTML = `
+      <div class="sheet__visual"></div>
       <span class="sheet__cat"><span class="dot" style="--c:${p.color}"></span>${esc(p.catLabel)}</span>
       <h3>${esc(p.name)}</h3>
       ${p.team ? `<p class="sheet__team">${esc(p.team)}</p>` : ''}
-      <p class="sheet__summary"><strong>${esc(p.pitch)}.</strong> ${p.summary.join(' ')}</p>
+      <p class="sheet__summary">${esc(p.pitch)}.</p>
       ${p.metric ? `<div class="sheet__metric"><b>${esc(p.metric.value)}</b><span>${esc(p.metric.label)}</span></div>` : ''}
       <ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
       <p class="sheet__neigh">Projets voisins : ${neigh}</p>
@@ -80,6 +81,12 @@ export function initLatentMap(root: HTMLElement): void {
         <a class="btn btn--primary" href="/projets/${p.slug}/">Lire l’étude complète</a>
         ${repo}
       </div>`;
+    const tpl = root.querySelector<HTMLTemplateElement>(`template[data-visual="${slug}"]`);
+    const slot = body.querySelector('.sheet__visual');
+    if (tpl && slot) {
+      slot.appendChild(tpl.content.cloneNode(true));
+      requestAnimationFrame(() => slot.querySelector('svg')?.classList.add('pv-animate'));
+    }
     body.querySelectorAll<HTMLButtonElement>('[data-goto]').forEach((b) =>
       b.addEventListener('click', () => {
         open(b.dataset.goto!);

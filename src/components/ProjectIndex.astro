@@ -1,7 +1,7 @@
 ---
 import type { Project } from '../lib/projects';
 import { categories } from '../data/projects';
-import ProjectGlyph from './ProjectGlyph.astro';
+import ProjectVisual from './ProjectVisual.astro';
 
 interface Props { projects: Project[]; headingLevel?: 'h3' | 'h2' }
 const { projects, headingLevel = 'h3' } = Astro.props;
@@ -19,23 +19,13 @@ const groups = categories
       </header>
       <ul class="index__grid">
         {items.map((p) => (
-          <li class:list={['card', { 'card--featured': p.featured }]} style={`--c:${c.color}`}>
+          <li class:list={['card', { 'card--featured': p.featured }]} style={`--c:${c.color}`} data-tilt>
             <a class="card__link" href={`/projets/${p.slug}/`}>
-              <div class="card__top">
-                <ProjectGlyph slug={p.slug} color={c.color} techCount={p.techKeys.length} size={56} />
-                {p.metric && (
-                  <div class="card__metric">
-                    <b>{p.metric.value}</b>
-                    <span>{p.metric.label}</span>
-                  </div>
-                )}
-              </div>
+              <div class="card__visual"><ProjectVisual slug={p.slug} color={c.color} label={`Aperçu visuel : ${p.brief.name}`} /></div>
               <span class="card__name">{p.brief.name}</span>
               <span class="card__pitch">{p.brief.pitch}</span>
+              {p.metric && <span class="card__metric"><b>{p.metric.value}</b> {p.metric.label}</span>}
               {p.team && <span class="card__team">{p.team}</span>}
-              <ul class="tags card__tags">
-                {p.brief.technologies.slice(0, p.featured ? 6 : 4).map((t) => <li>{t}</li>)}
-              </ul>
               <span class="card__more" aria-hidden="true">Lire l’étude</span>
             </a>
           </li>
@@ -53,15 +43,14 @@ const groups = categories
   .index__head .mono { color: var(--muted); font-size: .8rem; margin-left: 6px; }
   .index__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 
-  .card { position: relative; border-radius: var(--radius); background: var(--bench); border: 1px solid var(--rule); transition: border-color .25s, transform .25s var(--ease), background .25s; }
-  .card--featured { grid-column: span 2; background: linear-gradient(140deg, color-mix(in srgb, var(--c) 9%, var(--bench)) 0%, var(--bench) 55%); }
-  .card:hover { border-color: var(--c); transform: translateY(-3px); }
+  .card { position: relative; border-radius: var(--radius); background: var(--bench); border: 1px solid var(--rule); transition: border-color .25s, transform .35s var(--ease); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .card--featured { grid-column: span 1; background: linear-gradient(140deg, color-mix(in srgb, var(--c) 9%, var(--bench)) 0%, var(--bench) 55%); }
+  .card:hover { border-color: var(--c); }
   .card__link { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 18px; color: var(--text); text-decoration: none; }
   .card__link:focus-visible { outline: 2px solid var(--predict); outline-offset: 2px; border-radius: var(--radius); }
-  .card__top { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
-  .card__metric b { display: block; font: 800 1.35rem var(--head); color: var(--white); line-height: 1.1; }
-  .card--featured .card__metric b { font-size: 1.9rem; }
-  .card__metric span { display: block; font-size: .82rem; color: var(--muted); line-height: 1.35; }
+  .card__visual { border-radius: 10px; overflow: hidden; border: 1px solid var(--rule-soft); margin-bottom: 6px; }
+  .card__metric { margin-top: auto; padding-top: 6px; font-size: .82rem; color: var(--muted); }
+  .card__metric b { font: 800 1rem var(--head); color: var(--white); margin-right: 4px; }
   .card__name { font: 700 1.12rem/1.2 var(--head); color: var(--white); }
   .card--featured .card__name { font-size: 1.4rem; }
   .card__pitch { font-size: .97rem; }
@@ -76,3 +65,8 @@ const groups = categories
     .card__more { opacity: 1; transform: none; }
   }
 </style>
+
+<script>
+  import { initTilt } from '../scripts/tilt';
+  initTilt('.card[data-tilt]');
+</script>

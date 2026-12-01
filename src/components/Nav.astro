@@ -2,7 +2,7 @@
 import { profile } from '../data/profile';
 
 const links = [
-  { href: '/#projets', label: 'Projets', sec: 'projets' },
+  { href: '/#vitrine', label: 'Projets', sec: 'vitrine' },
   { href: '/#methode', label: 'Méthode', sec: 'methode' },
   { href: '/#parcours', label: 'Parcours', sec: 'parcours' },
   { href: '/#competences', label: 'Compétences', sec: 'competences' },
@@ -24,6 +24,10 @@ const links = [
         {links.map((l) => <li><a href={l.href} data-sec={l.sec}>{l.label}</a></li>)}
       </ul>
     </nav>
+    <button class="nav__search" type="button" data-open-search aria-label="Rechercher un projet (raccourci : /)">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+      <span>Rechercher</span><kbd>/</kbd>
+    </button>
     <a class="nav__cv" href={profile.cv} download>CV</a>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu">
       <span class="sr-only">Ouvrir le menu</span>
@@ -62,11 +66,16 @@ const links = [
   .nav__links a.is-on::after, .nav__links a:hover::after { transform: scaleX(1); }
   .nav__cv { font-weight: 600; font-size: 0.95rem; text-decoration: none; color: var(--ink); background: var(--signal); padding: 6px 14px; border-radius: 8px; }
   .nav__cv:hover { background: var(--white); color: var(--ink); }
+  .nav__search { display: inline-flex; align-items: center; gap: 8px; background: var(--ink); border: 1px solid var(--rule); color: var(--muted); border-radius: 8px; padding: 5px 8px 5px 10px; cursor: pointer; font-size: .9rem; }
+  .nav__search:hover { border-color: var(--signal); color: var(--white); }
+  .nav__search svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .nav__search kbd { font: .72rem var(--mono); border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; }
   .nav__toggle { display: none; background: none; border: 1px solid var(--rule); border-radius: 8px; padding: 6px; cursor: pointer; }
   .nav__toggle path { stroke: var(--white); stroke-width: 2; stroke-linecap: round; }
   .nav__menu { border-top: 1px solid var(--rule-soft); }
   .nav__menu ul { list-style: none; margin: 0; padding: 8px var(--gutter) 16px; }
   .nav__menu a { display: block; padding: 12px 0; color: var(--white); text-decoration: none; font-size: 1.1rem; border-bottom: 1px solid var(--rule-soft); }
+  @media (max-width: 1060px) { .nav__search span, .nav__search kbd { display: none; } }
   @media (max-width: 860px) {
     .nav__links, .nav__cv { display: none; }
     .nav__toggle { display: block; }

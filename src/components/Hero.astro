@@ -2,6 +2,11 @@
 import { profile } from '../data/profile';
 interface Props { projectCount: number }
 const { projectCount } = Astro.props;
+const stats = [
+  { v: String(projectCount), l: 'projets' },
+  { v: '2', l: 'stages en entreprise' },
+  { v: '5', l: 'domaines, du ML au web' },
+];
 ---
 <section class="hero" id="top" aria-labelledby="hero-title">
   <canvas
@@ -14,17 +19,10 @@ const { projectCount } = Astro.props;
     <div class="hero__copy">
       <p class="hero__status"><span class="pulse" aria-hidden="true"></span>{profile.availability}</p>
       <h1 id="hero-title">Entraînez mon réseau de neurones avant de m’embaucher.</h1>
-      <p class="hero__lead">
-        Je suis Richard, élève ingénieur Data & IA à l’ESILV. Je construis des pipelines de données, des modèles
-        de machine learning et les applications qui les rendent utiles. Le fond de cette page est un vrai réseau
-        de neurones, codé à la main, qui apprend dans votre navigateur.
-      </p>
+      <p class="hero__lead">Élève ingénieur Data & IA à l’ESILV. Je transforme des données en modèles, et des modèles en outils.</p>
 
       <div class="trainer" role="group" aria-labelledby="trainer-title">
-        <div class="trainer__head">
-          <h2 id="trainer-title">À vous de jouer</h2>
-          <p>Choisissez une couleur puis cliquez sur le fond : le réseau redessine sa frontière de décision.</p>
-        </div>
+        <p class="trainer__head" id="trainer-title"><span class="trainer__live" aria-hidden="true"></span>Ce fond est un vrai réseau de neurones. <strong>Cliquez dessus</strong> pour lui ajouter des points.</p>
         <div class="trainer__row" role="group" aria-label="Couleur du prochain point">
           <button class="chip" type="button" data-cls="0" aria-pressed="true"><span class="dot" style="--c: var(--signal)"></span>Point bleu</button>
           <button class="chip" type="button" data-cls="1" aria-pressed="false"><span class="dot" style="--c: var(--predict)"></span>Point orange</button>
@@ -43,8 +41,11 @@ const { projectCount } = Astro.props;
         </dl>
       </div>
 
+      <dl class="hero__stats">
+        {stats.map((x) => <div><dt>{x.l}</dt><dd>{x.v}</dd></div>)}
+      </dl>
       <div class="hero__cta">
-        <a class="btn btn--primary" href="#projets">Explorer mes {projectCount} projets</a>
+        <a class="btn btn--primary" href="#vitrine">Voir mes projets</a>
         <a class="btn" href={profile.cv} download>Télécharger mon CV</a>
       </div>
     </div>
@@ -53,7 +54,7 @@ const { projectCount } = Astro.props;
 </section>
 
 <style>
-  .hero { position: relative; min-height: calc(100svh - 64px); display: flex; align-items: center; padding: 48px 0; overflow: hidden; isolation: isolate; }
+  .hero { position: relative; min-height: calc(100svh - 64px); display: flex; align-items: center; padding: 32px 0; overflow: hidden; isolation: isolate; }
   .hero__field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; cursor: crosshair; touch-action: manipulation; }
   .hero::after {
     content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
@@ -62,22 +63,27 @@ const { projectCount } = Astro.props;
       linear-gradient(0deg, var(--ink) 0%, rgba(11,19,29,0) 16%);
   }
   .hero__inner { width: 100%; pointer-events: none; }
-  .hero__copy { max-width: 520px; pointer-events: auto; }
-  .hero__status { display: inline-flex; align-items: center; gap: 10px; color: var(--white); font-weight: 600; margin-bottom: 20px; font-size: 0.98rem; }
+  .hero__copy { max-width: 540px; pointer-events: auto; }
+  .hero__status { display: inline-flex; align-items: center; gap: 10px; color: var(--white); font-weight: 600; margin-bottom: 14px; font-size: 0.98rem; }
   .pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--predict); box-shadow: 0 0 0 0 rgba(242,180,94,.6); animation: pulse 2.4s infinite; }
   @keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(242,180,94,0); } 100% { box-shadow: 0 0 0 0 rgba(242,180,94,0); } }
-  h1 { font-size: clamp(2.2rem, 4.3vw, 3.4rem); font-weight: 800; margin-bottom: 18px; }
+  h1 { font-size: clamp(2.3rem, 4.2vw, 3.35rem); font-weight: 800; margin-bottom: 14px; letter-spacing: -0.025em; }
   .hero__lead { font-size: 1.12rem; max-width: 44ch; }
 
-  .trainer { margin-top: 24px; padding: 16px 18px; border-radius: 14px; background: rgba(18,32,48,.86); border: 1px solid var(--rule); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  .trainer__head h2 { font-size: 1.05rem; margin-bottom: 4px; }
-  .trainer__head p { font-size: .95rem; margin-bottom: 12px; }
+  .trainer { margin-top: 20px; padding: 14px 16px; border-radius: 14px; background: rgba(18,32,48,.86); border: 1px solid var(--rule); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .trainer__head { font-size: .95rem; margin: 0 0 12px; }
+  .trainer__head strong { color: var(--white); }
+  .trainer__live { display: inline-block; margin-right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(127,216,166,.2); transform: translateY(-1px); }
   .trainer__row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   .trainer__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 6px 0 0; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
   .trainer__stats div { background: var(--ink); padding: 8px 12px; }
   .trainer__stats dt { font-size: .78rem; color: var(--muted); }
   .trainer__stats dd { margin: 0; font: 600 1.05rem var(--mono); color: var(--white); }
-  .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+  .hero__stats { display: flex; gap: 28px; margin: 18px 0 0; }
+  .hero__stats div { display: flex; flex-direction: column-reverse; }
+  .hero__stats dd { margin: 0; font: 800 2rem/1 var(--head); color: var(--white); }
+  .hero__stats dt { font-size: .85rem; color: var(--muted); margin-top: 4px; }
   .hero__note { position: absolute; right: var(--gutter); bottom: 20px; margin: 0; font-size: .76rem; color: var(--muted); }
 
   @media (max-width: 980px) {

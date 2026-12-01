@@ -12,6 +12,8 @@ export interface Project extends ProjectMeta {
   y: number;
   /** Projets les plus proches (similarité de Jaccard). */
   neighbours: string[];
+  /** Le visuel du projet trace des chiffres réels de la fiche. */
+  realVisual: boolean;
 }
 
 function jaccard(a: Set<string>, b: Set<string>): number {
@@ -119,7 +121,8 @@ export async function getProjects(): Promise<Project[]> {
       .sort((a, b) => b.s - a.s)
       .slice(0, 3)
       .map((n) => n.slug);
-    return { ...p, x: pos[i].x, y: pos[i].y, neighbours };
+    const realVisual = ['scoring-risque-credit', 'parkinson-score-prediction', 'reconstruction-generative-donnees', 'accidents-route-france'].includes(p.slug);
+    return { ...p, x: pos[i].x, y: pos[i].y, neighbours, realVisual };
   });
   return cache;
 }
