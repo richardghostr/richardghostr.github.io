@@ -34,9 +34,10 @@ const firstSentence = (num: number) => {
   return m ? m[1] : plain.slice(0, 220);
 };
 const brief10 = [
-  { k: 'Objectif', v: firstSentence(2) },
-  { k: 'Approche', v: (b.summary[0] ?? '').replace(/<[^>]+>/g, '') },
-  { k: p.metric ? p.metric.value : 'Résultat', v: p.metric ? p.metric.label : firstSentence(6) },
+  { k: 'Objectif', v: firstSentence(2), big: false },
+  { k: 'Approche', v: (b.summary[0] ?? '').replace(/<[^>]+>/g, ''), big: false },
+  // Le chiffre clé est déjà dans l'en-tête quand le visuel n'est pas un graphique : on montre alors le résultat écrit.
+  p.metric && p.realVisual ? { k: p.metric.value, v: p.metric.label, big: true } : { k: 'Résultat', v: firstSentence(6), big: false },
 ];
 const description = `${b.pitch}. ${b.summary.join(' ').replace(/<[^>]+>/g, '')}`.slice(0, 300);
 
@@ -102,7 +103,7 @@ const jsonLd = {
           <h2 id="ten-t" class="mono layer">en 10 secondes</h2>
           <ol class="tenSec__grid">
             {brief10.map((x, i) => (
-              <li><span class="tenSec__k">{x.k}</span><p>{x.v}</p></li>
+              <li><span class:list={['tenSec__k', { 'tenSec__k--big': x.big }]}>{x.k}</span><p>{x.v}</p></li>
             ))}
           </ol>
           <ul class="tags tenSec__tags">{b.technologies.map((t) => <li>{t}</li>)}</ul>
@@ -198,7 +199,7 @@ const jsonLd = {
   .tenSec__grid { list-style: none; margin: 10px 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .tenSec__grid li { padding: 16px; border-radius: 12px; background: var(--bench); border: 1px solid var(--rule); border-top: 3px solid var(--c); }
   .tenSec__k { display: block; font: 800 1.05rem var(--head); color: var(--white); margin-bottom: 6px; }
-  .tenSec__grid li:last-child .tenSec__k { font-size: 1.6rem; line-height: 1.1; }
+  .tenSec__k--big { font-size: 1.6rem; line-height: 1.1; }
   .tenSec__grid p { margin: 0; font-size: .95rem; line-height: 1.5; }
   .gallery { display: grid; gap: 18px; margin-bottom: 40px; }
   .dossier__bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }

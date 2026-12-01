@@ -1,5 +1,16 @@
 ---
-import { profile, languages } from '../data/profile';
+import { profile, languages, certifications, experiences } from '../data/profile';
+import { getProjects } from '../lib/projects';
+const projectCount = (await getProjects()).length;
+
+// Petit réseau « couche de sortie » : ce que j'apporte en entrée, votre décision en sortie.
+const inputs = [`${projectCount} projets`, `${experiences.length} stages`, `${certifications.length} certifications`, 'Python · SQL · ML', 'Cursus en anglais'];
+const IX = 150, HX = 290, OX = 420, OY = 150;
+const iy = inputs.map((_, i) => 40 + i * 55);
+const hy = [62, 122, 182, 242];
+const edges1 = iy.flatMap((y, i) => hy.map((h, j) => ({ d: `M${IX},${y} C${IX + 70},${y} ${HX - 70},${h} ${HX},${h}`, w: ((i * 7 + j * 3) % 5) / 5 })));
+const edges2 = hy.map((h) => ({ d: `M${HX},${h} C${HX + 60},${h} ${OX - 60},${OY} ${OX},${OY}` }));
+const routes = iy.map((y, i) => { const h = hy[(i * 3 + 1) % hy.length]; return `M${IX},${y} C${IX + 70},${y} ${HX - 70},${h} ${HX},${h} C${HX + 60},${h} ${OX - 60},${OY} ${OX},${OY}`; });
 ---
 <div class="contact">
   <div class="contact__main" data-reveal>
@@ -20,30 +31,67 @@ import { profile, languages } from '../data/profile';
   </div>
 
   <div class="contact__side" data-reveal>
-    <h3>Langues</h3>
-    <ul class="langs">
+    <svg class="net" viewBox="0 0 470 300" role="img" aria-label="Schéma : mes projets, stages, certifications et compétences convergent vers une seule sortie, votre décision.">
+      <g class="net__edges">
+        {edges1.map((e) => <path d={e.d} style={`--w:${0.25 + e.w * 0.6}`} />)}
+        {edges2.map((e) => <path d={e.d} class="net__e2" />)}
+      </g>
+      <g class="net__pulses" aria-hidden="true">
+        {routes.map((r, i) => (
+          <circle r="3.4" fill={i % 2 ? '#f2b45e' : '#5ec8f2'}>
+            <animateMotion dur="3.2s" begin={`${-i * 0.64}s`} repeatCount="indefinite" path={r} />
+          </circle>
+        ))}
+      </g>
+      {inputs.map((t, i) => (
+        <g class="net__in">
+          <text x={IX - 16} y={iy[i] + 5} text-anchor="end">{t}</text>
+          <circle cx={IX} cy={iy[i]} r="7" />
+        </g>
+      ))}
+      {hy.map((y) => <circle class="net__hid" cx={HX} cy={y} r="6" />)}
+      <circle class="net__halo" cx={OX} cy={OY} r="30" />
+      <circle class="net__out" cx={OX} cy={OY} r="18" />
+      <text class="net__sigma" x={OX} y={OY + 6} text-anchor="middle">σ</text>
+      <text class="net__label" x={OX} y={OY + 50} text-anchor="middle">votre équipe</text>
+    </svg>
+    <ul class="langs" aria-label="Langues">
       {languages.map((l) => <li><b>{l.name}</b> {l.level}</li>)}
     </ul>
   </div>
 </div>
 
 <style>
-  .contact { display: grid; grid-template-columns: 1.4fr 1fr; gap: 56px; align-items: start; }
+  .contact { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: center; }
   h2 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 800; margin-bottom: 18px; max-width: 14ch; }
   .contact__lead { max-width: 52ch; font-size: 1.1rem; }
   .contact__mail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 26px 0; }
   .contact__address { font: 700 clamp(1.2rem, 2.6vw, 1.7rem) var(--head); color: var(--white); text-decoration-color: var(--predict); text-underline-offset: 6px; overflow-wrap: anywhere; }
   .contact__copied { font-size: .9rem; color: var(--ok); }
   .contact__links { display: flex; flex-wrap: wrap; gap: 12px; }
-  .contact__side { padding: 24px; border-radius: 16px; background: var(--bench); border: 1px solid var(--rule); }
-  .contact__side h3 { font-size: 1.1rem; margin-bottom: 10px; }
+  .contact__side { padding: 20px 20px 16px; border-radius: 18px; background: var(--ink); border: 1px solid var(--rule); }
+  .net { display: block; width: 100%; height: auto; overflow: visible; }
+  .net__edges path { fill: none; stroke: var(--signal); stroke-width: 1.2; opacity: var(--w); transition: opacity .4s; }
+  .net__edges .net__e2 { stroke: var(--predict); stroke-width: 2; opacity: .6; }
+  .net__in circle { fill: var(--ink); stroke: var(--signal); stroke-width: 2.5; }
+  .net__in text { fill: var(--text); font: 500 15px var(--body); }
+  .net__hid { fill: #1b2a3a; stroke: #b79cff; stroke-width: 2; }
+  .net__out { fill: var(--predict); }
+  .net__halo { fill: var(--predict); opacity: .15; transform-origin: 420px 150px; animation: halo 2.6s ease-in-out infinite; }
+  @keyframes halo { 50% { transform: scale(1.35); opacity: .05; } }
+  .net__sigma { fill: var(--ink); font: 800 20px var(--head); }
+  .net__label { fill: var(--predict); font: 700 16px var(--head); }
+  .contact:hover .net__edges path:not(.net__e2), .contact:focus-within .net__edges path:not(.net__e2) { opacity: .9; }
+  @media (prefers-reduced-motion: reduce) { .net__pulses { display: none; } .net__halo { animation: none; } }
+  .langs { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px !important; padding-top: 12px !important; border-top: 1px solid var(--rule-soft); }
   .certs, .langs { list-style: none; margin: 0; padding: 0; }
   .certs li { display: grid; grid-template-columns: 84px 1fr; column-gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule-soft); font-size: .95rem; }
   .certs__issuer { font-size: .78rem; color: var(--predict); padding-top: 3px; }
   .certs__date { grid-column: 2; font-size: .82rem; color: var(--muted); }
-  .langs li { padding: 6px 0; font-size: .95rem; }
+  .langs li { padding: 2px 0; font-size: .92rem; }
   .langs b { color: var(--white); font-weight: 600; margin-right: 6px; }
   @media (max-width: 900px) { .contact { grid-template-columns: 1fr; gap: 36px; } }
+  @media (max-width: 520px) { .net__in text { font-size: 17px; } .net__label { font-size: 18px; } }
 </style>
 
 <script>

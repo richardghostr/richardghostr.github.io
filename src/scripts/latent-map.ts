@@ -104,9 +104,9 @@ export function initLatentMap(root: HTMLElement): void {
     el.addEventListener('keydown', (e) => {
       if (e.key === ' ') { e.preventDefault(); open(slug); }
     });
-    el.addEventListener('mouseenter', () => drawLinks(slug));
+    el.addEventListener('mouseenter', () => { root.classList.toggle('is-hovering', slug !== active); drawLinks(slug); });
     el.addEventListener('focus', () => drawLinks(slug));
-    el.addEventListener('mouseleave', () => drawLinks(active));
+    el.addEventListener('mouseleave', () => { root.classList.remove('is-hovering'); drawLinks(active); });
     el.addEventListener('blur', () => drawLinks(active));
   });
 

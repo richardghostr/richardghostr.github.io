@@ -16,6 +16,22 @@ const issuerColor: Record<string, string> = {
 };
 const certs = [...certifications].sort((a, b) => b.sort.localeCompare(a.sort));
 const count = (d: string) => (d === 'all' ? certs.length : certs.filter((c) => c.domain === d).length);
+// Frise : une colonne par mois de 2026, plus une colonne pour les certifications non datées.
+const months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const cols = [{ key: 'avant', label: 'sans date' }, ...months.map((m, i) => ({ key: `2026-${String(i + 1).padStart(2, '0')}`, label: m }))];
+const TW = 1000, TH = 150, TX0 = 60, TX1 = 970, BASE = 112;
+const colX = (i: number) => (i === 0 ? TX0 : TX0 + 100 + ((i - 1) * (TX1 - TX0 - 100)) / (cols.length - 2));
+const colOf = (c: (typeof certs)[number]) => (c.date ? cols.findIndex((k) => k.key === c.sort) : 0);
+const stack = new Map<number, number>();
+const dots = certs.map((c, idx) => {
+  const ci = colOf(c);
+  const k = stack.get(ci) ?? 0;
+  stack.set(ci, k + 1);
+  return { idx, x: colX(ci), y: BASE - 12 - k * 20, col: issuerColor[c.issuer] ?? '#8299aa', domain: c.domain, title: `${c.title} (${c.issuer})` };
+});
+let cum = 0;
+const cumPts = cols.map((_, i) => { cum += stack.get(i) ?? 0; return [colX(i), BASE - 4 - (cum / certs.length) * 92] as const; });
+const cumPath = cumPts.map(([x, y], i) => (i ? `H${x.toFixed(1)}V${y.toFixed(1)}` : `M${x.toFixed(1)},${y.toFixed(1)}`)).join('');
 const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase();
 ---
 <div class="certs" data-certs>
@@ -26,6 +42,13 @@ const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).join('').slice(0
       </button>
     ))}
   </div>
+  <div class="tl-wrap"><svg class="tl" viewBox={`0 0 ${TW} ${TH}`} role="img" aria-label={`Frise 2026 : ${certs.length} certifications obtenues, surtout en janvier-février et en octobre-novembre.`}>
+    <path d={cumPath} class="tl__cum" />
+    <line x1={TX0 - 20} x2={TX1 + 20} y1={BASE} y2={BASE} class="tl__base" />
+    {cols.map((k, i) => <text x={colX(i)} y={BASE + 26} text-anchor="middle" class:list={['tl__m', { 'is-empty': !stack.get(i) }]}>{k.label}</text>)}
+    <text x={TX1 + 20} y={cumPts[cumPts.length - 1][1] - 10} text-anchor="end" class="tl__cumlabel">cumul : {certs.length}</text>
+    {dots.map((d) => <circle cx={d.x} cy={d.y} r="8" class="tl__dot" style={`--b:${d.col}`} data-i={d.idx} data-domain={d.domain}><title>{d.title}</title></circle>)}
+  </svg></div>
   <ul class="certs__wall">
     {certs.map((c) => {
       const col = issuerColor[c.issuer] ?? '#8299aa';
@@ -43,7 +66,7 @@ const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).join('').slice(0
         </>
       );
       return (
-        <li class="badge" data-domain={c.domain} style={`--b:${col}`}>
+        <li class="badge" data-domain={c.domain} data-i={certs.indexOf(c)} style={`--b:${col}`}>
           {c.url ? (
             <a href={c.url} target="_blank" rel="noopener" aria-label={`${c.title}, ${c.issuer} : vérifier le certificat`}>{inner}</a>
           ) : (
@@ -58,6 +81,23 @@ const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).join('').slice(0
 <style>
   .certs__filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
   .certs__filters .mono { color: var(--muted); font-size: .76rem; }
+  .tl { display: block; width: 100%; height: auto; margin: 4px 0 18px; overflow: visible; }
+  .tl__base { stroke: var(--rule); }
+  .tl__m { fill: var(--text); font: 500 15px var(--mono); }
+  .tl__m.is-empty { fill: var(--muted); opacity: .55; }
+  .tl__cum { fill: none; stroke: var(--predict); stroke-width: 2; stroke-dasharray: 5 5; opacity: .55; }
+  .tl__cumlabel { fill: var(--predict); font: 500 14px var(--mono); }
+  .tl__dot { fill: color-mix(in srgb, var(--b) 30%, var(--ink)); stroke: var(--b); stroke-width: 2.5; transition: opacity .25s, r .2s; cursor: default; }
+  .tl__dot.is-lit { fill: var(--b); r: 11; }
+  .tl__dot.is-dim { opacity: .15; }
+  .badge.is-lit > a, .badge.is-lit > div { border-color: var(--b); }
+  @media (max-width: 700px) {
+    .tl-wrap { overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
+    .tl { min-width: 720px; }
+    .tl__m { font-size: 18px; }
+    .certs__filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+    .certs__filters .chip { flex: none; }
+  }
   .certs__wall { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .badge > a, .badge > div { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; height: 100%; padding: 12px 14px; border-radius: 12px; background: var(--bench); border: 1px solid var(--rule); text-decoration: none; color: var(--text); transition: border-color .2s, transform .25s var(--ease); }
   .badge > a:hover { border-color: var(--b); transform: translateY(-2px); color: var(--text); }
@@ -79,6 +119,15 @@ const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).join('').slice(0
       const d = c.dataset.domain!;
       chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
       root.querySelectorAll<HTMLElement>('.badge').forEach((b) => b.classList.toggle('is-hidden', d !== 'all' && b.dataset.domain !== d));
+      root.querySelectorAll<SVGCircleElement>('.tl__dot').forEach((t) => t.classList.toggle('is-dim', d !== 'all' && t.dataset.domain !== d));
     }));
+    // Survol croisé : badge ↔ point de la frise.
+    const light = (i: string | null) => root.querySelectorAll<HTMLElement>('[data-i]').forEach((el) => el.classList.toggle('is-lit', el.dataset.i === i));
+    root.querySelectorAll<HTMLElement>('[data-i]').forEach((el) => {
+      el.addEventListener('mouseenter', () => light(el.dataset.i!));
+      el.addEventListener('mouseleave', () => light(null));
+      el.addEventListener('focusin', () => light(el.dataset.i!));
+      el.addEventListener('focusout', () => light(null));
+    });
   });
 </script>

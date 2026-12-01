@@ -32,7 +32,7 @@ const defaultId = 'divine';
 ---
 <div class="curve" data-curve>
   <div class="curve__chart">
-    <svg viewBox={`0 0 ${W} ${H + 30}`} class="curve__svg" role="group" aria-label="Parcours sous forme de courbe d’apprentissage">
+    <svg viewBox={`0 0 ${W} ${H + 36}`} class="curve__svg" role="group" aria-label="Parcours sous forme de courbe d’apprentissage">
       <defs>
         <linearGradient id="lossfill" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stop-color="#5ec8f2" stop-opacity=".22" />
@@ -48,8 +48,8 @@ const defaultId = 'divine';
           <line x1={toX(p.x)} x2={toX(p.x)} y1={toY(p.x)} y2={H} class="cp__stem" />
           <circle cx={toX(p.x)} cy={toY(p.x)} r="16" class="cp__halo" />
           <circle cx={toX(p.x)} cy={toY(p.x)} r="7" class="cp__dot" />
-          <text x={toX(p.x)} y={toY(p.x) - 22} text-anchor="middle" class="cp__label">{p.label}</text>
-          <text x={toX(p.x)} y={H + 24} text-anchor="middle" class="cp__date">{p.date}</text>
+          <text x={toX(p.x)} y={toY(p.x) - 26} text-anchor="middle" class="cp__label">{p.label}</text>
+          <text x={toX(p.x)} y={H + 26} text-anchor="middle" class="cp__date">{p.date}</text>
         </g>
       ))}
     </svg>
@@ -76,7 +76,7 @@ const defaultId = 'divine';
   .curve { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 28px; align-items: center; }
   .curve__chart { border-radius: 18px; background: var(--ink); border: 1px solid var(--rule); padding: 14px 10px 4px; }
   .curve__svg { width: 100%; height: auto; overflow: visible; }
-  .curve__axis { fill: var(--muted); font: 400 13px var(--mono); }
+  .curve__axis { fill: var(--muted); font: 400 16px var(--mono); }
   .curve__line { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; }
   .curve__future { fill: none; stroke: var(--predict); stroke-width: 3; stroke-dasharray: 8 8; }
   .cp { cursor: pointer; outline: none; }
@@ -86,8 +86,8 @@ const defaultId = 'divine';
   .cp--school .cp__dot { stroke: #b79cff; }
   .cp--cert .cp__dot { stroke: var(--ok); }
   .cp--next .cp__dot { stroke: var(--predict); stroke-dasharray: 3 3; }
-  .cp__label { fill: var(--white); font: 700 15px var(--head); }
-  .cp__date { fill: var(--muted); font: 400 12px var(--mono); }
+  .cp__label { fill: var(--white); font: 700 21px var(--head); }
+  .cp__date { fill: var(--muted); font: 400 16px var(--mono); }
   .cp--next .cp__label { fill: var(--predict); }
   .cp:hover .cp__halo, .cp:focus-visible .cp__halo, .cp[aria-pressed='true'] .cp__halo { opacity: .2; }
   .cp[aria-pressed='true'] .cp__dot { fill: var(--signal); }
@@ -112,8 +112,6 @@ const defaultId = 'divine';
   }
   @media (max-width: 900px) {
     .curve { grid-template-columns: 1fr; }
-    .cp__label { font-size: 22px; }
-    .cp__date { font-size: 18px; }
     .curve__detail { min-height: 0; }
   }
 </style>
