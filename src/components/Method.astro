@@ -1,0 +1,84 @@
+---
+/**
+ * « Ma méthode » : cinq habitudes de travail, chacune prouvée par un projet réel.
+ * Les extraits viennent des fiches projets.
+ */
+const steps = [
+  {
+    verb: 'Comprendre',
+    title: 'Comprendre la donnée avant de la modéliser',
+    text: 'Nettoyage, contrôle de cohérence entre tables, stockage intermédiaire en Parquet pour ne pas relancer les traitements lourds.',
+    proof: { label: 'Accidents de la route', slug: 'accidents-route-france', detail: '382 721 accidents préparés en tables vérifiées' },
+  },
+  {
+    verb: 'Valider',
+    title: 'Valider sans se mentir',
+    text: 'Validation groupée par patient, séparation temporelle, chasse aux fuites de données : un bon score doit généraliser.',
+    proof: { label: 'Parkinson', slug: 'parkinson-score-prediction', detail: 'GroupKFold par patient, RMSE 3,43 contre 16,50 pour la baseline' },
+  },
+  {
+    verb: 'Choisir',
+    title: 'Choisir l’outil qui colle au terrain',
+    text: 'HDBSCAN plutôt que DBSCAN quand la densité varie entre ville et campagne ; FP-Growth quand Apriori devient trop lent.',
+    proof: { label: 'Clustering spatial', slug: 'accidents-route-france', detail: '653 clusters, silhouette +0,52' },
+  },
+  {
+    verb: 'Livrer',
+    title: 'Livrer un outil, pas un notebook',
+    text: 'API d’inférence, interface d’analyse, conteneurs Docker et intégration continue pour que le modèle soit utilisable.',
+    proof: { label: 'Prévision de ventes', slug: 'prevision-ventes', detail: 'FastAPI, Streamlit, Docker et tests' },
+  },
+  {
+    verb: 'Borner',
+    title: 'Dire ce que les résultats ne prouvent pas',
+    text: 'Calibration, seuils de décision, variables indisponibles au moment voulu : les limites sont écrites noir sur blanc.',
+    proof: { label: 'Scoring crédit', slug: 'scoring-risque-credit', detail: 'AP 0,268 contre 0,147 au hasard, sans usage opérationnel revendiqué' },
+  },
+];
+---
+<ol class="method" data-reveal>
+  {steps.map((s, i) => (
+    <li class="step" style={`--i:${i}`}>
+      <div class="step__node" aria-hidden="true">
+        <span class="step__num mono">{String(i + 1).padStart(2, '0')}</span>
+      </div>
+      <p class="step__verb mono">{s.verb}</p>
+      <h3>{s.title}</h3>
+      <p class="step__text">{s.text}</p>
+      <a class="step__proof" href={`/projets/${s.proof.slug}/`}>
+        <span class="step__proof-label">Preuve · {s.proof.label}</span>
+        <span>{s.proof.detail}</span>
+      </a>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .method { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; position: relative; counter-reset: none; }
+  /* Conduite de données qui relie les étapes */
+  .method::before {
+    content: ''; position: absolute; left: 22px; right: 22px; top: 21px; height: 2px;
+    background: repeating-linear-gradient(90deg, var(--predict) 0 8px, transparent 8px 16px);
+    background-size: 16px 2px; animation: flow 1.2s linear infinite; opacity: .7;
+  }
+  @keyframes flow { to { background-position: 16px 0; } }
+  .step { position: relative; display: flex; flex-direction: column; }
+  .step__node { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); border: 2px solid var(--signal); position: relative; z-index: 1; margin-bottom: 18px; transition: background .25s, border-color .25s; }
+  .step__num { font-size: .8rem; color: var(--white); }
+  .step:hover .step__node { background: var(--signal); }
+  .step:hover .step__num { color: var(--ink); }
+  .step__verb { font-size: .78rem; color: var(--predict); margin: 0 0 6px; }
+  .step h3 { font-size: 1.12rem; margin-bottom: 8px; line-height: 1.2; }
+  .step__text { font-size: .95rem; margin-bottom: 14px; }
+  .step__proof { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px; background: var(--bench); border: 1px solid var(--rule); text-decoration: none; color: var(--text); font-size: .88rem; transition: border-color .2s; }
+  .step__proof:hover { border-color: var(--signal); color: var(--text); }
+  .step__proof-label { font-weight: 600; color: var(--white); }
+
+  @media (max-width: 1060px) {
+    .method { grid-template-columns: 1fr; gap: 0; }
+    .method::before { left: 21px; right: auto; top: 22px; bottom: 22px; width: 2px; height: auto; background: repeating-linear-gradient(180deg, var(--predict) 0 8px, transparent 8px 16px); background-size: 2px 16px; animation-name: flowv; }
+    @keyframes flowv { to { background-position: 0 16px; } }
+    .step { display: grid; grid-template-columns: 44px 1fr; column-gap: 18px; padding-bottom: 32px; }
+    .step__node { grid-row: span 5; margin: 0; }
+  }
+</style>

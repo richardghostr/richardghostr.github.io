@@ -1,0 +1,145 @@
+---
+import type { Project } from '../lib/projects';
+import { categories } from '../data/projects';
+
+interface Props { projects: Project[]; techIndex: { tech: string; projects: string[] }[] }
+const { projects, techIndex } = Astro.props;
+
+const bySlug = new Map(projects.map((p) => [p.slug, p]));
+const W = 640;
+const rowH = 34;
+const H = Math.max(techIndex.length * rowH + 30, 420);
+const catY = (i: number) => 40 + (i * (H - 80)) / (categories.length - 1);
+
+const tools = techIndex.map((t, i) => {
+  const y = 24 + i * rowH;
+  const perCat = categories
+    .map((c, ci) => ({ c, ci, n: t.projects.filter((s) => bySlug.get(s)?.category === c.id).length }))
+    .filter((x) => x.n > 0);
+  return { ...t, y, perCat };
+});
+
+const detail = Object.fromEntries(
+  tools.map((t) => [
+    t.tech,
+    t.projects.map((s) => ({ slug: s, name: bySlug.get(s)!.brief.name, color: bySlug.get(s)!.cat.color })),
+  ]),
+);
+---
+<div class="skills" data-skills>
+  <div class="skills__graph">
+    <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Graphe des technologies reliées aux domaines où elles sont utilisées">
+      {tools.map((t, i) => t.perCat.map((pc) => {
+        const y2 = catY(pc.ci);
+        return (
+          <path
+            class="edge"
+            data-t={i}
+            d={`M200,${t.y + 13} C330,${t.y + 13} 350,${y2} 450,${y2}`}
+            stroke={pc.c.color}
+            stroke-width={(1 + pc.n * 1.4).toFixed(1)}
+          />
+        );
+      }))}
+      {tools.map((t, i) => (
+        <g class="tool" data-t={i} data-name={t.tech} tabindex="0" role="button" aria-label={`${t.tech} : ${t.projects.length} projets`}>
+          <rect x="0" y={t.y} width="200" height="26" rx="7" />
+          <text x="12" y={t.y + 17.5} class="tool__name">{t.tech}</text>
+          <text x="188" y={t.y + 17.5} class="tool__n" text-anchor="end">{t.projects.length}</text>
+        </g>
+      ))}
+      {categories.map((c, ci) => (
+        <g class="cat">
+          <rect x="450" y={catY(ci) - 18} width="190" height="36" rx="9" style={`stroke:${c.color}`} />
+          <text x="545" y={catY(ci) + 5} text-anchor="middle">{c.label}</text>
+        </g>
+      ))}
+    </svg>
+    <div class="skills__chips" role="group" aria-label="Technologies">
+      {tools.map((t, i) => <button class="chip" type="button" data-chip={i} data-name={t.tech}>{t.tech} <span class="mono">{t.projects.length}</span></button>)}
+    </div>
+    <p class="skills__legend">
+      Les technologies les plus utilisées dans mes {projects.length} projets, d’après les fiches. L’épaisseur d’un lien
+      correspond au nombre de projets du domaine qui l’utilisent.
+    </p>
+  </div>
+
+  <div class="skills__info" aria-live="polite">
+    <div data-default>
+      <p class="layer">poids du modèle</p>
+      <h3>Survolez une technologie</h3>
+      <p>Vous verrez les projets où je l’ai réellement utilisée, avec un lien vers chacun.</p>
+    </div>
+    <div data-detail hidden></div>
+  </div>
+  <script type="application/json" data-skill-data set:html={JSON.stringify(detail)} />
+</div>
+
+<style>
+  .skills { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 32px; align-items: start; }
+  .skills__graph { padding: 18px; border-radius: 16px; border: 1px solid var(--rule); background: var(--ink); }
+  .skills__graph svg { width: 100%; height: auto; }
+  .edge { fill: none; opacity: .32; transition: opacity .25s; }
+  .tool { cursor: pointer; outline: none; }
+  .tool rect { fill: var(--bench); stroke: var(--rule); transition: fill .2s, stroke .2s; }
+  .tool__name { fill: var(--white); font: 400 13px var(--mono); pointer-events: none; }
+  .tool__n { fill: var(--muted); font: 600 12px var(--mono); pointer-events: none; }
+  .cat rect { fill: var(--bench-2); stroke-width: 1.5; }
+  .cat text { fill: var(--white); font: 600 13px var(--head); }
+  .skills.is-focus .edge { opacity: .06; }
+  .skills.is-focus .edge.is-hot { opacity: .95; }
+  .tool.is-on rect, .tool:hover rect, .tool:focus-visible rect { fill: #1d3147; stroke: var(--predict); }
+  .skills__legend { margin: 12px 0 0; font-size: .86rem; color: var(--muted); }
+  .skills__info { position: sticky; top: 96px; padding: 22px; border-radius: 16px; background: var(--bench); border: 1px solid var(--rule); }
+  .skills__info h3 { font-size: 1.3rem; margin-bottom: 8px; }
+  :global(.skills__list) { list-style: none; margin: 12px 0 0; padding: 0; }
+  :global(.skills__list li) { border-top: 1px solid var(--rule-soft); }
+  :global(.skills__list a) { display: flex; align-items: center; gap: 10px; padding: 9px 0; text-decoration: none; color: var(--text); }
+  :global(.skills__list a:hover) { color: var(--white); }
+  .skills__chips { display: none; flex-wrap: wrap; gap: 8px; }
+  .skills__chips .mono { color: var(--muted); font-size: .76rem; }
+  @media (max-width: 700px) {
+    .skills__graph svg { display: none; }
+    .skills__chips { display: flex; }
+  }
+  @media (max-width: 900px) {
+    .skills { grid-template-columns: 1fr; }
+    .skills__info { position: static; }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-skills]');
+  if (root) {
+    const data: Record<string, { slug: string; name: string; color: string }[]> = JSON.parse(
+      root.querySelector('[data-skill-data]')!.textContent || '{}',
+    );
+    const def = root.querySelector<HTMLElement>('[data-default]')!;
+    const det = root.querySelector<HTMLElement>('[data-detail]')!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    const show = (g: HTMLElement | SVGGElement) => {
+      const i = g.dataset.t ?? g.dataset.chip!;
+      const name = g.dataset.name!;
+      root.querySelectorAll('[data-chip]').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.chip === i)));
+      root.classList.add('is-focus');
+      root.querySelectorAll('.edge').forEach((e) => e.classList.toggle('is-hot', (e as SVGElement).dataset.t === i));
+      root.querySelectorAll<SVGGElement>('.tool').forEach((t) => t.classList.toggle('is-on', t.dataset.t === i));
+      const list = data[name] ?? [];
+      def.hidden = true;
+      det.hidden = false;
+      det.innerHTML = `<p class="layer">${list.length} projet${list.length > 1 ? 's' : ''}</p><h3>${esc(name)}</h3>
+        <ul class="skills__list">${list
+          .map((p) => `<li><a href="/projets/${p.slug}/"><span class="dot" style="--c:${p.color}"></span>${esc(p.name)}</a></li>`)
+          .join('')}</ul>`;
+    };
+    root.querySelectorAll<SVGGElement>('.tool').forEach((g) => {
+      g.addEventListener('mouseenter', () => show(g));
+      g.addEventListener('focus', () => show(g));
+      g.addEventListener('click', () => show(g));
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(g); } });
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-chip]').forEach((c) => c.addEventListener('click', () => show(c)));
+    const first = root.querySelector<SVGGElement>('.tool');
+    if (first) show(first);
+  }
+</script>

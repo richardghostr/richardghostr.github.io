@@ -1,0 +1,25 @@
+{
+  "name": "richardghostr-portfolio",
+  "type": "module",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Portfolio de Richard Kuete Tiomela – Data Engineering, Machine Learning et IA",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.2.1",
+    "@fontsource-variable/bricolage-grotesque": "5.2.5",
+    "@fontsource/jetbrains-mono": "5.2.5",
+    "@fontsource/source-sans-3": "5.2.5",
+    "astro": "5.18.2",
+    "marked": "15.0.12"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.4",
+    "typescript": "5.7.3"
+  }
+}

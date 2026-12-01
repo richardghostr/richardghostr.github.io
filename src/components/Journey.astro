@@ -1,0 +1,59 @@
+---
+import { experiences, education } from '../data/profile';
+---
+<div class="journey">
+  <ol class="timeline" data-reveal>
+    {experiences.map((e) => (
+      <li class="tl">
+        <div class="tl__when">
+          <time datetime={e.start}>{e.period}</time>
+          <span>{e.org}, {e.place}</span>
+        </div>
+        <div class="tl__what">
+          <h3>{e.role}</h3>
+          <p class="tl__learned mono">appris : {e.learned.toLowerCase()}</p>
+          <ul>{e.points.map((pt) => <li>{pt}</li>)}</ul>
+        </div>
+      </li>
+    ))}
+  </ol>
+
+  <div class="edu" data-reveal>
+    <h3 class="edu__title">Formation</h3>
+    {education.map((ed) => (
+      <article class="edu__item">
+        <p class="edu__period mono">{ed.period}</p>
+        <h4>{ed.school}</h4>
+        <p class="edu__place">{ed.place}</p>
+        <p>{ed.detail}</p>
+      </article>
+    ))}
+  </div>
+</div>
+
+<style>
+  .journey { display: grid; grid-template-columns: 1.55fr 1fr; gap: 56px; align-items: start; }
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 28px; border-left: 1px solid var(--rule); }
+  .tl { position: relative; padding-bottom: 40px; display: grid; grid-template-columns: 190px 1fr; gap: 24px; }
+  .tl:last-child { padding-bottom: 0; }
+  .tl::before { content: ''; position: absolute; left: -35px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); border: 2px solid var(--signal); }
+  .tl__when time { display: block; color: var(--white); font-weight: 600; }
+  .tl__when span { font-size: .92rem; }
+  .tl h3 { font-size: 1.25rem; margin-bottom: 4px; }
+  .tl__learned { font-size: .82rem; color: var(--predict); margin-bottom: 10px; }
+  .tl ul { margin: 0; padding-left: 1.1em; }
+  .tl li { margin-bottom: 6px; }
+  .tl li::marker { color: var(--signal); }
+  .edu { padding: 22px; border-radius: 14px; background: var(--bench); border: 1px solid var(--rule); }
+  .edu__title { font-size: 1.15rem; margin-bottom: 4px; }
+  .edu__item { padding: 16px 0; border-bottom: 1px dashed var(--rule); }
+  .edu__item:last-child { border-bottom: 0; padding-bottom: 0; }
+  .edu__period { font-size: .8rem; color: var(--predict); margin: 0 0 4px; }
+  .edu h4 { font-size: 1.05rem; }
+  .edu__place { font-size: .9rem; color: var(--muted); margin-bottom: 6px; }
+  .edu__item p:last-child { margin: 0; font-size: .96rem; }
+  @media (max-width: 960px) {
+    .journey { grid-template-columns: 1fr; }
+    .tl { grid-template-columns: 1fr; gap: 6px; }
+  }
+</style>

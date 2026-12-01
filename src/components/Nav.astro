@@ -1,0 +1,102 @@
+---
+import { profile } from '../data/profile';
+
+const links = [
+  { href: '/#projets', label: 'Projets', sec: 'projets' },
+  { href: '/#methode', label: 'Méthode', sec: 'methode' },
+  { href: '/#parcours', label: 'Parcours', sec: 'parcours' },
+  { href: '/#competences', label: 'Compétences', sec: 'competences' },
+  { href: '/#contact', label: 'Contact', sec: 'contact' },
+];
+---
+<header class="nav" id="nav">
+  <div class="wrap nav__row">
+    <a class="nav__brand" href="/" aria-label="Accueil, Richard Kuete Tiomela">
+      <svg class="nav__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <circle cx="6" cy="8" r="2.6" /><circle cx="6" cy="20" r="2.6" />
+        <circle cx="14" cy="14" r="2.6" /><circle cx="22" cy="14" r="3.2" class="out" />
+        <path d="M8.2 9.2 12 12.8M8.2 18.8 12 15.2M16.6 14h2.6" />
+      </svg>
+      <span>Richard Kuete Tiomela</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <ul class="nav__links">
+        {links.map((l) => <li><a href={l.href} data-sec={l.sec}>{l.label}</a></li>)}
+      </ul>
+    </nav>
+    <a class="nav__cv" href={profile.cv} download>CV</a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu">
+      <span class="sr-only">Ouvrir le menu</span>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18" /></svg>
+    </button>
+  </div>
+  <div class="nav__menu" id="nav-menu" hidden>
+    <ul>
+      {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      <li><a href={profile.cv} download>Télécharger le CV</a></li>
+    </ul>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11, 19, 29, 0.82);
+    backdrop-filter: blur(10px) saturate(1.2);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .nav__row { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .nav__brand { display: flex; align-items: center; gap: 10px; margin-right: auto; color: var(--white); text-decoration: none; font: 700 1rem var(--head); }
+  .nav__mark { width: 26px; height: 26px; }
+  .nav__mark circle { fill: var(--signal); }
+  .nav__mark circle.out { fill: var(--predict); }
+  .nav__mark path { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .nav__links { display: flex; gap: 26px; list-style: none; margin: 0; padding: 0; }
+  .nav__links a { color: var(--text); text-decoration: none; font-size: 0.97rem; position: relative; padding: 6px 0; }
+  .nav__links a::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px;
+    background: var(--predict); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease);
+  }
+  .nav__links a:hover, .nav__links a.is-on { color: var(--white); }
+  .nav__links a.is-on::after, .nav__links a:hover::after { transform: scaleX(1); }
+  .nav__cv { font-weight: 600; font-size: 0.95rem; text-decoration: none; color: var(--ink); background: var(--signal); padding: 6px 14px; border-radius: 8px; }
+  .nav__cv:hover { background: var(--white); color: var(--ink); }
+  .nav__toggle { display: none; background: none; border: 1px solid var(--rule); border-radius: 8px; padding: 6px; cursor: pointer; }
+  .nav__toggle path { stroke: var(--white); stroke-width: 2; stroke-linecap: round; }
+  .nav__menu { border-top: 1px solid var(--rule-soft); }
+  .nav__menu ul { list-style: none; margin: 0; padding: 8px var(--gutter) 16px; }
+  .nav__menu a { display: block; padding: 12px 0; color: var(--white); text-decoration: none; font-size: 1.1rem; border-bottom: 1px solid var(--rule-soft); }
+  @media (max-width: 860px) {
+    .nav__links, .nav__cv { display: none; }
+    .nav__toggle { display: block; }
+  }
+  @media (min-width: 861px) { .nav__menu { display: none; } }
+</style>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.nav__toggle');
+  const menu = document.getElementById('nav-menu');
+  if (toggle && menu) {
+    const set = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+    };
+    toggle.addEventListener('click', () => set(menu.hidden));
+    menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) set(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+  }
+
+  // Section active dans la barre de navigation (page d'accueil uniquement).
+  const links = document.querySelectorAll<HTMLAnchorElement>('.nav__links a[data-sec]');
+  const sections = [...links].map((a) => document.getElementById(a.dataset.sec!)).filter(Boolean) as HTMLElement[];
+  if (sections.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) links.forEach((a) => a.classList.toggle('is-on', a.dataset.sec === e.target.id));
+      }),
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    sections.forEach((s) => io.observe(s));
+  }
+</script>

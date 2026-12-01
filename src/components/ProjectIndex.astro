@@ -1,0 +1,78 @@
+---
+import type { Project } from '../lib/projects';
+import { categories } from '../data/projects';
+import ProjectGlyph from './ProjectGlyph.astro';
+
+interface Props { projects: Project[]; headingLevel?: 'h3' | 'h2' }
+const { projects, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+const groups = categories
+  .map((c) => ({ c, items: projects.filter((p) => p.category === c.id).sort((a, b) => Number(!!b.featured) - Number(!!a.featured)) }))
+  .filter((g) => g.items.length);
+---
+<div class="index">
+  {groups.map(({ c, items }) => (
+    <section class="index__group" aria-labelledby={`cat-${c.id}`} data-reveal>
+      <header class="index__head">
+        <H id={`cat-${c.id}`} class="index__title"><span class="dot" style={`--c:${c.color}`}></span>{c.label}</H>
+        <p>{c.intro} <span class="mono">{items.length} projet{items.length > 1 ? 's' : ''}</span></p>
+      </header>
+      <ul class="index__grid">
+        {items.map((p) => (
+          <li class:list={['card', { 'card--featured': p.featured }]} style={`--c:${c.color}`}>
+            <a class="card__link" href={`/projets/${p.slug}/`}>
+              <div class="card__top">
+                <ProjectGlyph slug={p.slug} color={c.color} techCount={p.techKeys.length} size={56} />
+                {p.metric && (
+                  <div class="card__metric">
+                    <b>{p.metric.value}</b>
+                    <span>{p.metric.label}</span>
+                  </div>
+                )}
+              </div>
+              <span class="card__name">{p.brief.name}</span>
+              <span class="card__pitch">{p.brief.pitch}</span>
+              {p.team && <span class="card__team">{p.team}</span>}
+              <ul class="tags card__tags">
+                {p.brief.technologies.slice(0, p.featured ? 6 : 4).map((t) => <li>{t}</li>)}
+              </ul>
+              <span class="card__more" aria-hidden="true">Lire l’étude</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>
+
+<style>
+  .index { display: grid; gap: 56px; }
+  .index__head { display: grid; grid-template-columns: minmax(200px, 3fr) 7fr; gap: 8px 40px; align-items: baseline; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--rule-soft); }
+  .index__title { display: flex; align-items: center; gap: 10px; font-size: 1.35rem; }
+  .index__head p { margin: 0; color: var(--text); }
+  .index__head .mono { color: var(--muted); font-size: .8rem; margin-left: 6px; }
+  .index__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+  .card { position: relative; border-radius: var(--radius); background: var(--bench); border: 1px solid var(--rule); transition: border-color .25s, transform .25s var(--ease), background .25s; }
+  .card--featured { grid-column: span 2; background: linear-gradient(140deg, color-mix(in srgb, var(--c) 9%, var(--bench)) 0%, var(--bench) 55%); }
+  .card:hover { border-color: var(--c); transform: translateY(-3px); }
+  .card__link { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 18px; color: var(--text); text-decoration: none; }
+  .card__link:focus-visible { outline: 2px solid var(--predict); outline-offset: 2px; border-radius: var(--radius); }
+  .card__top { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+  .card__metric b { display: block; font: 800 1.35rem var(--head); color: var(--white); line-height: 1.1; }
+  .card--featured .card__metric b { font-size: 1.9rem; }
+  .card__metric span { display: block; font-size: .82rem; color: var(--muted); line-height: 1.35; }
+  .card__name { font: 700 1.12rem/1.2 var(--head); color: var(--white); }
+  .card--featured .card__name { font-size: 1.4rem; }
+  .card__pitch { font-size: .97rem; }
+  .card__team { font-size: .85rem; color: var(--predict); }
+  .card__tags { margin-top: auto; padding-top: 6px; }
+  .card__more { font-size: .88rem; font-weight: 600; color: var(--c); opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .2s var(--ease); }
+  .card:hover .card__more, .card__link:focus-visible .card__more { opacity: 1; transform: none; }
+
+  @media (max-width: 760px) {
+    .index__head { grid-template-columns: 1fr; }
+    .card--featured { grid-column: auto; }
+    .card__more { opacity: 1; transform: none; }
+  }
+</style>

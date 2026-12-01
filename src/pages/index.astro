@@ -1,0 +1,99 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import LatentMap from '../components/LatentMap.astro';
+import ProjectIndex from '../components/ProjectIndex.astro';
+import Method from '../components/Method.astro';
+import Journey from '../components/Journey.astro';
+import SkillsGraph from '../components/SkillsGraph.astro';
+import Contact from '../components/Contact.astro';
+import { getProjects, getTechIndex } from '../lib/projects';
+
+const projects = await getProjects();
+const techIndex = await getTechIndex(16);
+---
+<Base>
+  <Hero projectCount={projects.length} />
+
+  <section class="section" id="projets" aria-labelledby="projets-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <div>
+          <span class="layer">layer 1 · espace latent</span>
+          <h2 id="projets-title">{projects.length} projets, une seule carte</h2>
+        </div>
+        <p>
+          Chaque point est un projet, placé selon les technologies qu’il partage avec les autres. Les projets de
+          machine learning se regroupent, les applications web aussi : la carte montre d’un coup d’œil où se situe
+          mon expérience. Cliquez sur un point pour ouvrir sa fiche.
+        </p>
+      </div>
+      <LatentMap projects={projects} />
+    </div>
+  </section>
+
+  <section class="section section--alt" id="index" aria-labelledby="index-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <div>
+          <span class="layer">layer 2 · index</span>
+          <h2 id="index-title">Tous les projets, par domaine</h2>
+        </div>
+        <p>
+          Chaque étude détaille le besoin, l’architecture, les technologies réellement utilisées, les résultats avec
+          leur protocole et les limites. Les projets d’équipe précisent ma contribution.
+        </p>
+      </div>
+      <ProjectIndex projects={projects} />
+    </div>
+  </section>
+
+  <section class="section" id="methode" aria-labelledby="methode-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <div>
+          <span class="layer">layer 3 · méthode</span>
+          <h2 id="methode-title">Ma manière de travailler</h2>
+        </div>
+        <p>
+          Cinq habitudes que l’on retrouve d’un projet à l’autre. Chacune renvoie au projet qui la démontre.
+        </p>
+      </div>
+      <Method />
+    </div>
+  </section>
+
+  <section class="section section--alt" id="parcours" aria-labelledby="parcours-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <div>
+          <span class="layer">layer 4 · historique d’entraînement</span>
+          <h2 id="parcours-title">Parcours</h2>
+        </div>
+        <p>Deux stages en entreprise où mon travail a été utilisé au quotidien, et une formation d’ingénieur en Data & IA.</p>
+      </div>
+      <Journey />
+    </div>
+  </section>
+
+  <section class="section" id="competences" aria-labelledby="competences-title">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <div>
+          <span class="layer">layer 5 · poids</span>
+          <h2 id="competences-title">Compétences prouvées par les projets</h2>
+        </div>
+        <p>
+          Pas de jauges ni de pourcentages inventés : chaque technologie est reliée aux projets où je l’ai utilisée.
+        </p>
+      </div>
+      <SkillsGraph projects={projects} techIndex={techIndex} />
+    </div>
+  </section>
+
+  <section class="section section--alt" id="contact" aria-labelledby="contact-title">
+    <div class="wrap">
+      <Contact />
+    </div>
+  </section>
+</Base>

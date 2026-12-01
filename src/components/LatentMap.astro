@@ -1,0 +1,176 @@
+---
+import type { Project } from '../lib/projects';
+import { categories } from '../data/projects';
+
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+
+// Repère SVG : la carte occupe [-1, 1]² avec une marge.
+const W = 1000;
+const H = 700;
+const PAD = 70;
+const px = (x: number) => PAD + ((x + 1) / 2) * (W - 2 * PAD);
+const py = (y: number) => PAD + ((1 - y) / 2) * (H - 2 * PAD);
+
+const counts = Object.fromEntries(categories.map((c) => [c.id, projects.filter((p) => p.category === c.id).length]));
+
+// Enveloppe convexe de chaque catégorie, dessinée en halo arrondi.
+function hull(points: [number, number][]): [number, number][] {
+  const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (pts.length < 3) return pts;
+  const cross = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  for (const p of pts) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p); }
+  const upper: [number, number][] = [];
+  for (const p of pts.reverse()) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p); }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+const blobs = categories.map((c) => {
+  const h = hull(projects.filter((p) => p.category === c.id).map((p) => [px(p.x), py(p.y)] as [number, number]));
+  return { id: c.id, color: c.color, d: h.length ? `M${h.map((q) => q.map((v) => v.toFixed(1)).join(',')).join('L')}Z` : '' };
+});
+
+// Libellé de catégorie au centre de gravité de ses projets.
+const labels = categories.map((c) => {
+  const ps = projects.filter((p) => p.category === c.id);
+  const cx = ps.reduce((s, p) => s + px(p.x), 0) / ps.length;
+  const top = Math.min(...ps.map((p) => py(p.y)));
+  return { ...c, cx, cy: Math.max(28, top - 30) };
+});
+
+const data = projects.map((p) => ({
+  slug: p.slug,
+  name: p.brief.name,
+  pitch: p.brief.pitch,
+  summary: p.brief.summary,
+  cat: p.category,
+  catLabel: p.cat.label,
+  color: p.cat.color,
+  metric: p.metric,
+  team: p.team,
+  tags: p.brief.technologies.slice(0, 7),
+  repo: p.brief.repos[0] ?? null,
+  neighbours: p.neighbours,
+  x: px(p.x),
+  y: py(p.y),
+}));
+---
+<div class="map" data-map>
+  <div class="map__filters" role="group" aria-label="Filtrer par catégorie">
+    <button class="chip" type="button" data-filter="all" aria-pressed="true">Tous <span class="mono">{projects.length}</span></button>
+    {categories.map((c) => (
+      <button class="chip" type="button" data-filter={c.id} aria-pressed="false" style={`--c:${c.color}`}>
+        <span class="dot"></span>{c.label} <span class="mono">{counts[c.id]}</span>
+      </button>
+    ))}
+  </div>
+
+  <div class="map__stage">
+    <div class="map__canvas">
+      <svg viewBox={`0 0 ${W} ${H}`} class="map__svg" role="group" aria-label="Carte des projets : chaque point ouvre la fiche d’un projet.">
+        <defs>
+          <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+            <path d="M50 0H0V50" fill="none" stroke="#16263a" stroke-width="1" />
+          </pattern>
+        </defs>
+        <rect width={W} height={H} fill="url(#grid)" />
+        <line x1={W / 2} y1="20" x2={W / 2} y2={H - 20} class="axis" />
+        <line x1="20" y1={H / 2} x2={W - 20} y2={H / 2} class="axis" />
+        <text x={W - 24} y={H / 2 - 8} class="axis-label" text-anchor="end">dim 1</text>
+        <text x={W / 2 + 8} y="34" class="axis-label">dim 2</text>
+        {blobs.map((b) => <g class="blob" data-cat={b.id}><path d={b.d} fill={b.color} stroke={b.color} /></g>)}
+        <g class="map__links" data-links></g>
+        {labels.map((l) => (
+          <text x={l.cx} y={l.cy} class="cat-label" text-anchor="middle" fill={l.color} data-cat={l.id}>{l.label}</text>
+        ))}
+        {data.map((p, i) => {
+          const r = projects[i].featured ? 13 : 9;
+          return (
+            <a href={`/projets/${p.slug}/`} class="pt" data-slug={p.slug} data-cat={p.cat} aria-label={`${p.name}, ${p.catLabel}`} style={`--c:${p.color}; --d:${(i * 45) % 900}ms`}>
+              <g transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
+                <circle r={r + 12} class="pt__halo" />
+                <circle r={r} class="pt__core" />
+                <text y={r + 24} text-anchor="middle" class="pt__name">{p.name.length > 26 ? p.name.slice(0, 24) + '…' : p.name}</text>
+              </g>
+            </a>
+          );
+        })}
+      </svg>
+      <p class="map__legend">
+        Position calculée par MDS sur la similarité de Jaccard entre les technologies de chaque projet :
+        deux projets proches partagent des outils. Les grands points sont des projets phares.
+      </p>
+    </div>
+
+    <div class="sheet" data-sheet role="region" aria-label="Fiche du projet sélectionné" aria-live="polite">
+      <div class="sheet__empty" data-empty>
+        <p class="layer">fiche projet</p>
+        <h3>Sélectionnez un point sur la carte</h3>
+        <p>Chaque point est un projet. Survolez-le pour voir ses plus proches voisins, cliquez pour ouvrir sa fiche.</p>
+        <p class="sheet__hint">Au clavier : Tab pour parcourir les points, Entrée pour ouvrir.</p>
+      </div>
+      <div class="sheet__body" data-body hidden></div>
+    </div>
+  </div>
+  <script type="application/json" data-points set:html={JSON.stringify(data)} />
+</div>
+
+<style>
+  .map__filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .map__filters .mono { color: var(--muted); font-size: .78rem; }
+  .map__stage { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); border: 1px solid var(--rule); border-radius: 16px; overflow: hidden; background: var(--ink); }
+  .map__canvas { position: relative; border-right: 1px solid var(--rule); }
+  .map__svg { width: 100%; height: auto; }
+  .axis { stroke: var(--rule); stroke-dasharray: 3 6; }
+  .blob { opacity: .08; transition: opacity .3s; }
+  .blob path { stroke-width: 64; stroke-linejoin: round; }
+  .map.is-filtered .blob:not(.is-match) { opacity: 0; }
+  .map.is-filtered .blob.is-match { opacity: .16; }
+  .axis-label { fill: var(--muted); font: 400 12px var(--mono); }
+  .cat-label { font: 700 18px var(--head); opacity: .85; transition: opacity .3s; pointer-events: none; }
+  .map__legend { margin: 0; padding: 12px 18px 16px; font-size: .86rem; color: var(--muted); border-top: 1px solid var(--rule-soft); }
+
+  .pt { cursor: pointer; outline: none; }
+  .pt__core { fill: var(--c); stroke: var(--ink); stroke-width: 3; transition: r .25s var(--ease); }
+  .pt__halo { fill: var(--c); opacity: 0; transition: opacity .25s; }
+  .pt__name { fill: var(--white); font: 600 17px var(--body); opacity: 0; transition: opacity .2s; pointer-events: none; paint-order: stroke; stroke: var(--ink); stroke-width: 4px; }
+  .pt:hover .pt__halo, .pt:focus-visible .pt__halo, .pt.is-active .pt__halo { opacity: .22; }
+  .pt:hover .pt__name, .pt:focus-visible .pt__name, .pt.is-active .pt__name, .pt.is-neigh .pt__name { opacity: 1; }
+  .pt:focus-visible .pt__core { stroke: var(--white); }
+  .pt.is-active .pt__core { stroke: var(--white); stroke-width: 3; }
+  .map.is-filtered .pt:not(.is-match) { opacity: .16; }
+  .map.is-filtered .pt:not(.is-match) .pt__name { opacity: 0; }
+  .map.is-filtered .cat-label:not(.is-match) { opacity: .15; }
+  :global(.map__links line) { stroke: var(--predict); stroke-width: 1.6; stroke-dasharray: 4 5; opacity: .8; }
+
+  /* Entrée orchestrée unique : les points « se posent » quand la carte apparaît. */
+  :global(.js) .pt { opacity: 0; transition: opacity .5s var(--ease) var(--d); }
+  :global(.js) .map.is-in .pt { opacity: 1; }
+  :global(.js) .map.is-in.is-filtered .pt:not(.is-match) { opacity: .16; transition-delay: 0s; }
+
+  .sheet { padding: 24px; display: flex; flex-direction: column; min-height: 100%; background: var(--bench); }
+  .sheet h3 { font-size: 1.35rem; margin-bottom: 10px; }
+  .sheet__hint { font-size: .88rem; color: var(--muted); }
+  :global(.sheet__cat) { display: inline-flex; align-items: center; gap: 8px; font: 400 .8rem var(--mono); color: var(--muted); margin-bottom: 10px; }
+  :global(.sheet__metric) { margin: 14px 0; padding: 12px 14px; border-radius: 10px; background: var(--ink); border: 1px solid var(--rule); }
+  :global(.sheet__metric b) { display: block; font: 800 1.9rem var(--head); color: var(--white); line-height: 1.1; }
+  :global(.sheet__metric span) { font-size: .9rem; }
+  :global(.sheet__team) { font-size: .9rem; color: var(--predict); margin: 0 0 8px; }
+  :global(.sheet__summary) { font-size: .98rem; }
+  :global(.sheet__actions) { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 16px; }
+  :global(.sheet__neigh) { font-size: .9rem; margin: 12px 0 0; }
+  :global(.sheet__neigh button) { background: none; border: 0; padding: 0; color: var(--signal); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+
+  @media (max-width: 980px) {
+    .map__stage { grid-template-columns: 1fr; }
+    .map__canvas { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .pt__name { font-size: 24px; }
+    .pt__core, .pt__halo { transform: scale(1.7); }
+    .cat-label { font-size: 26px; }
+  }
+</style>
+
+<script>
+  import { initLatentMap } from '../scripts/latent-map';
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach(initLatentMap);
+</script>

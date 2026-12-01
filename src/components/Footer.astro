@@ -1,0 +1,25 @@
+---
+import { profile } from '../data/profile';
+const year = new Date().getFullYear();
+---
+<footer class="footer">
+  <div class="wrap footer__row">
+    <p>© {year} {profile.name}</p>
+    <ul>
+      <li><a href={`mailto:${profile.email}`}>E-mail</a></li>
+      <li><a href={profile.linkedin} rel="me noopener" target="_blank">LinkedIn</a></li>
+      <li><a href={profile.github} rel="me noopener" target="_blank">GitHub</a></li>
+      <li><a href="/projets/">Tous les projets</a></li>
+    </ul>
+    <p class="footer__note">Site statique conçu et codé à la main avec Astro et TypeScript, sans traceur.</p>
+  </div>
+</footer>
+
+<style>
+  .footer { border-top: 1px solid var(--rule-soft); padding: 32px 0 48px; font-size: var(--step--1); color: var(--muted); }
+  .footer__row { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; }
+  .footer p { margin: 0; }
+  .footer ul { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; }
+  .footer a { color: var(--text); }
+  .footer__note { flex-basis: 100%; }
+</style>

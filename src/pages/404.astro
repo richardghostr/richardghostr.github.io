@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Page introuvable" description="Cette page n’existe pas.">
+  <section class="section nf">
+    <div class="wrap">
+      <p class="layer">erreur 404 · hors distribution</p>
+      <h1>Cette page n’est pas dans mes données d’entraînement.</h1>
+      <p>Le lien est peut-être ancien. Vous pouvez repartir de la carte des projets.</p>
+      <div class="nf__actions">
+        <a class="btn btn--primary" href="/#projets">Voir la carte des projets</a>
+        <a class="btn" href="/">Accueil</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { border-top: 0; min-height: 60vh; }
+  h1 { font-size: var(--step-4); font-weight: 800; max-width: 20ch; margin-bottom: 16px; }
+  .nf__actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+</style>

@@ -1,0 +1,53 @@
+---
+---
+<div class="uttt" data-uttt>
+  <div class="uttt__head">
+    <p class="layer">démo jouable</p>
+    <h3>Affrontez l’IA Minimax alpha-bêta</h3>
+    <p class="uttt__note">
+      Portage web écrit pour ce site à partir des principes du moteur Python : Minimax, élagage alpha-bêta,
+      heuristique et approfondissement itératif limité à 450 ms par coup.
+    </p>
+  </div>
+  <div class="uttt__controls">
+    <label>Niveau
+      <select data-level>
+        <option value="2">Facile</option>
+        <option value="4" selected>Moyen</option>
+        <option value="7">Difficile</option>
+      </select>
+    </label>
+    <button class="chip" type="button" data-reset>Nouvelle partie</button>
+  </div>
+  <div class="uttt__board" data-board></div>
+  <p class="uttt__status" data-status role="status" aria-live="polite"></p>
+  <p class="uttt__info mono" data-info></p>
+</div>
+
+<style>
+  .uttt { margin: 28px 0; padding: 22px; border-radius: 14px; background: var(--bench); border: 1px solid var(--rule); }
+  .uttt h3 { font-size: 1.25rem; margin-bottom: 6px; }
+  .uttt__note { font-size: .92rem; color: var(--muted); }
+  .uttt__controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+  .uttt__controls label { display: flex; gap: 8px; align-items: center; font-size: .95rem; }
+  .uttt__controls select { background: var(--ink); color: var(--white); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; font: inherit; }
+  .uttt__board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 450px; aspect-ratio: 1; }
+  :global(.uttt__sub) { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 4px; border-radius: 8px; background: var(--ink); border: 1px solid var(--rule); transition: border-color .2s, box-shadow .2s; }
+  :global(.uttt__sub.is-active) { border-color: var(--predict); box-shadow: 0 0 0 2px rgba(242,180,94,.25); }
+  :global(.uttt__cell) { aspect-ratio: 1; border: 0; border-radius: 4px; background: var(--bench-2); color: var(--white); font: 700 clamp(.9rem, 2.4vw, 1.25rem)/1 var(--head); cursor: pointer; padding: 0; }
+  :global(.uttt__cell:not(:disabled):hover) { background: #24405b; }
+  :global(.uttt__cell:disabled) { cursor: default; }
+  :global(.uttt__cell[data-v='1']) { color: var(--signal); }
+  :global(.uttt__cell[data-v='2']) { color: var(--predict); }
+  :global(.uttt__mark) { position: absolute; inset: 0; display: grid; place-items: center; font: 800 clamp(3rem, 9vw, 5rem)/1 var(--head); pointer-events: none; }
+  :global(.uttt__sub[data-won='1']) :global(.uttt__mark) { color: var(--signal); background: rgba(11,19,29,.72); border-radius: 8px; }
+  :global(.uttt__sub[data-won='2']) :global(.uttt__mark) { color: var(--predict); background: rgba(11,19,29,.72); border-radius: 8px; }
+  :global(.uttt__sub[data-won='3']) { opacity: .45; }
+  .uttt__status { margin: 14px 0 4px; color: var(--white); font-weight: 600; }
+  .uttt__info { font-size: .8rem; color: var(--muted); margin: 0; }
+</style>
+
+<script>
+  import { initUTTT } from '../scripts/uttt';
+  document.querySelectorAll<HTMLElement>('[data-uttt]').forEach(initUTTT);
+</script>

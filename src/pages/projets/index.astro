@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectIndex from '../../components/ProjectIndex.astro';
+import LatentMap from '../../components/LatentMap.astro';
+import { getProjects } from '../../lib/projects';
+
+const projects = await getProjects();
+---
+<Base title="Projets" description={`Les ${projects.length} projets de Richard Kuete Tiomela : machine learning, IA, data engineering, analyse de données et développement logiciel.`}>
+  <section class="section page-top">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="layer">/projets</span>
+          <h1>Projets</h1>
+        </div>
+        <p>
+          {projects.length} réalisations, des modèles de machine learning aux applications métier. Les métriques sont
+          données avec leur protocole ; les prototypes et dépôts privés sont signalés comme tels.
+        </p>
+      </div>
+      <h2 class="sr-only">Carte des projets</h2>
+      <LatentMap projects={projects} />
+    </div>
+  </section>
+  <section class="section section--alt">
+    <div class="wrap">
+      <ProjectIndex projects={projects} headingLevel="h2" />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-top { border-top: 0; padding-top: 56px; }
+  h1 { font-size: var(--step-4); font-weight: 800; }
+</style>
